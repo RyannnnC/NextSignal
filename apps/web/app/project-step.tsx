@@ -7,14 +7,13 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useLanguage } from './components/site-shell';
 import { api, ClientApiError } from '../lib/client-api';
-import { reportPath } from '../lib/report-presentation';
+import { activeRunStatuses, currentReportPath, reportPath } from '../lib/report-presentation';
 import styles from './idea-entry.module.css';
 import { LocalOpportunityFields } from './components/local-opportunity-fields';
 import { FileSearchOutlined, FormOutlined } from '@ant-design/icons';
 
 
 const IdResponse = z.object({ id: Id });
-const activeStatuses = new Set(['queued', 'planning', 'collecting', 'analysing', 'validating']);
 const progressDescriptions: Record<RunStatus, string> = {
   queued: 'Waiting for the research worker.',
   planning: 'Preparing the research plan.',
@@ -53,7 +52,7 @@ export function ProjectStep({ id, mode }: { id: string; mode: 'review' | 'progre
     return () => { current = false; };
   }, [id, open]);
   const run = project?.runs.at(-1);
-  const active = run && activeStatuses.has(run.status);
+  const active = run && activeRunStatuses.has(run.status);
   useEffect(() => {
     if (mode !== 'progress' || !active) return;
     let current = true;
@@ -127,6 +126,7 @@ export function ProjectStep({ id, mode }: { id: string; mode: 'review' | 'progre
               : <button disabled={busy || profile.localOpportunity?.areaIds.length === 0}>
                   {t(busy ? 'Starting research…' : project.reports.length ? 'Update preview report' : 'Generate preview report')}
                 </button>}
+            {active && project.reports.length > 0 && <Link className="button secondary" href={currentReportPath(id)}>{t('Open current report')}</Link>}
           </div>
         </form>
 
@@ -144,6 +144,7 @@ export function ProjectStep({ id, mode }: { id: string; mode: 'review' | 'progre
       })}>{t('Cancel run')}</button>}
       <div className="button-row">
         {report && <Link className="button" href={reportPath(id, report.id)}>{t('Open current report')}</Link>}
+        {!report && project.reports.length > 0 && <Link className="button secondary" href={currentReportPath(id)}>{t('Open last available report')}</Link>}
         {active && <button className="secondary" disabled={busy} onClick={() => void act(() => open(id, false))}>{t('Refresh project')}</button>}
         {(!active || error) && <Link className="button secondary" href={`/validate/${id}/review`}>{t('Back to project')}</Link>}
       </div>

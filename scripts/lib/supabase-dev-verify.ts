@@ -128,17 +128,20 @@ export async function verifyHostedPersistence(client: Client) {
       assert.equal((await client.query('select id from public.projects')).rowCount, 0);
     });
 
-    phase = 'checking conversation and export isolation';
+    phase = 'checking application conversation write denial';
     const conversation = randomUUID(), file = randomUUID();
     await assert.rejects(asRole('nextsignal_app', () => client.query('insert into public.conversations(workspace_id,project_id) values($1,$2)', [owner.workspaceId,id])), { code: '42501' });
+    phase = 'creating synthetic conversation and report file rows';
     await client.query('insert into public.conversations(id,workspace_id,project_id) values($1,$2,$3)', [conversation,owner.workspaceId,id]);
     await client.query("insert into public.messages(workspace_id,conversation_id,role,content) values($1,$2,'user','Synthetic smoke message')", [owner.workspaceId,conversation]);
     await client.query(`insert into public.report_files(id,workspace_id,project_id,report_id,object_path,mime_type,size_bytes)
       values($1,$2,$3,$4,$5,'text/csv',10)`, [file,owner.workspaceId,id,report.id,`${owner.workspaceId}/${id}/${report.id}/${file}.csv`]);
     await client.query('savepoint smoke_fk');
+    phase = 'checking that a conversation cannot reference another workspace';
     await assert.rejects(client.query('insert into public.conversations(workspace_id,project_id) values($1,$2)', [other.workspaceId,id]), { code: '23503' });
     await client.query('rollback to savepoint smoke_fk');
     for (const table of ['projects', 'conversations', 'messages', 'report_versions', 'report_files']) {
+      phase = `checking owner isolation for ${table}`;
       /** 按指定身份统计当前表中 RLS 允许读取的行。 */
       const count = (userId: string) => db.asUser(userId, async scoped => (await scoped.query(`select id from public.${table}`)).rows.length);
       assert.equal(await count(owner.userId), 1);

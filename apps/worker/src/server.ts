@@ -11,7 +11,7 @@ import type { openAuthRuntime } from '@nextsignal/adapters/auth-local';
 import type { AbsPopulationProvider, Actor, Database } from '@nextsignal/application';
 
 /** 创建本地 HTTP 服务及复用同一数据库的 fixture 执行器。 */
-export function createFixtureServer(db: Database, sessions: FixtureSessions | ReturnType<typeof openAuthRuntime>['sessions'], key: string, abs?: AbsPopulationProvider) {
+export function createFixtureServer(db: Database, sessions: FixtureSessions | ReturnType<typeof openAuthRuntime>['sessions'], key: string, abs?: AbsPopulationProvider, staging = false) {
   const projects = new Projects(db);
   const runner = new ResearchRunner(db, new FixtureProvider(), abs);
   const server = createServer((req, res) => { void handle(req, res).catch(() => send(res, 500, { error: 'Local request failed', code: 'internal_error' })); });
@@ -24,7 +24,7 @@ export function createFixtureServer(db: Database, sessions: FixtureSessions | Re
       if (typeof supplied !== 'string' || supplied.length !== key.length || !timingSafeEqual(Buffer.from(supplied), Buffer.from(key))) throw new DomainError('unauthorized', 401);
       const path = req.url ?? '/';
       if (!path.startsWith('/') || !isFixtureRoute(path.slice(1), req.method ?? '')) throw new DomainError('not_found', 404);
-      if (path === '/health' && req.method === 'GET') return send(res, 200, { mode: 'create' in sessions ? 'local-fixture' : 'local-supabase', database: 'postgresql' });
+      if (path === '/health' && req.method === 'GET') return send(res, 200, { mode: staging ? 'supabase-staging' : 'create' in sessions ? 'local-fixture' : 'local-supabase', database: 'postgresql' });
       if (path === '/session' && req.method === 'POST') {
         if (!('create' in sessions)) throw new DomainError('not_found', 404);
         const { account } = Login.parse(await body(req));

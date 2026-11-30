@@ -13,6 +13,7 @@
   "scripts": {
     "dev": "tsx scripts/dev.ts",
     "dev:auth": "npm run dev",
+    "dev:staging": "tsx scripts/dev.ts --staging",
     "dev:fixture": "tsx scripts/dev.ts --fixture",
     "auth:setup": "tsx scripts/setup-auth-local.ts",
     "auth:up": "tsx scripts/start-auth-local.ts",

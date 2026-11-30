@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { z } from 'zod';
-import { CreateProject, FIXTURE_NOTICE, Id, LOCAL_AUTH_NOTICE, LOCAL_OPPORTUNITY_EXAMPLE, LocalOpportunityInput, SYDNEY_REFERENCE_IDEA, SydneyAreaId } from '@nextsignal/contracts';
+import { CreateProject, FIXTURE_NOTICE, Id, LOCAL_AUTH_NOTICE, LOCAL_OPPORTUNITY_EXAMPLE, LocalOpportunityInput, STAGING_AUTH_NOTICE, SYDNEY_REFERENCE_IDEA, SydneyAreaId } from '@nextsignal/contracts';
 import { ArrowRightOutlined, BulbOutlined, LockOutlined } from '@ant-design/icons';
 import { useRouter } from 'next/navigation';
 import { useLanguage } from './components/site-shell';
@@ -24,7 +24,7 @@ const draftKey = 'nextsignal-fixture-draft';
 const draftLifetime = 15 * 60_000;
 /** 渲染创意表单；只有用户同意时才在当前标签页临时保留待提交资料。 */
 export function IdeaEntry() {
-  const { t, realAuth } = useLanguage();
+  const { t, realAuth, hostedPreview } = useLanguage();
   const router = useRouter();
   const ideaInput = useRef<HTMLTextAreaElement>(null);
   const submission = useRef<{ fields: string; key: string }>(null);
@@ -107,7 +107,7 @@ export function IdeaEntry() {
     try {
       const fields = {
         idea, geography: { country: 'AU', granularity: 'national' },
-        processingConsent: consent, noticeVersion: realAuth ? 'local-auth-preview-v1' : 'local-fixture-v1',
+        processingConsent: consent, noticeVersion: hostedPreview ? 'hosted-staging-preview-v1' : realAuth ? 'local-auth-preview-v1' : 'local-fixture-v1',
         marketingOptIn: false,
         targetCustomer: targetCustomer.trim() || undefined,
         targetRegion: targetRegion.trim() || undefined,
@@ -153,7 +153,7 @@ export function IdeaEntry() {
       <button type="button" className={styles.textButton} disabled={!ready || busy} onClick={() => loadExample(true)}>{t('Load three-area comparison example')}</button>
     </aside>
     <section className={styles.panel} aria-label={t('Describe')}>
-      <p className={styles.privacy}><LockOutlined aria-hidden="true" /> {t('Private local preview. Use a test idea.')}</p>
+      <p className={styles.privacy}><LockOutlined aria-hidden="true" /> {t(hostedPreview ? 'Private hosted test preview. Use a test idea.' : 'Private local preview. Use a test idea.')}</p>
       {error && <p className="error-banner" role="alert">{t(error)}</p>}
       {ready && <form onSubmit={create} aria-busy={busy}>
         <label className={styles.ideaLabel} htmlFor="idea">{t('Test business idea')}</label>
@@ -178,10 +178,10 @@ export function IdeaEntry() {
         <div className={styles.consent}>
           <details className={styles.notice}>
             <summary>{t('Processing notice')}</summary>
-            <p id="processing-notice">{t(realAuth ? LOCAL_AUTH_NOTICE : FIXTURE_NOTICE)}</p>
+            <p id="processing-notice">{t(hostedPreview ? STAGING_AUTH_NOTICE : realAuth ? LOCAL_AUTH_NOTICE : FIXTURE_NOTICE)}</p>
             <p>{t('Market: Australia. The preview does not measure local demand.')}</p>
           </details>
-          <label className="checkbox-label"><input type="checkbox" name="consent" required checked={consent} onChange={event => setConsent(event.target.checked)} /> {t('I understand the local processing notice.')}</label>
+          <label className="checkbox-label"><input type="checkbox" name="consent" required checked={consent} onChange={event => setConsent(event.target.checked)} /> {t(hostedPreview ? 'I understand the hosted test processing notice.' : 'I understand the local processing notice.')}</label>
         </div>
         <div className={styles.actions}>
           <button disabled={busy || opportunity?.areaIds.length === 0}>{t(busy ? 'Creating project…' : 'Create project and review idea')} <ArrowRightOutlined aria-hidden="true" /></button>

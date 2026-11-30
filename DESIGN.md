@@ -215,7 +215,7 @@ Keep the shared sticky navigation. On desktop, align the wordmark left, center t
 - Snapshot: idea structure, 3–5 keyword seeds, limited evidence preview, first red-team question, next validation experiment.
 - Paid: deeper queries, verified Australia-relevant competitors, risk/contradictory evidence, full validation roadmap.
 
-The idea form, review, research progress, sign-in, and account history use dedicated routes. The report detail shows one immutable case.
+The idea form, review, research progress, sign-in, and account history use dedicated routes. My Reports opens the latest available report for each project. Report detail keeps earlier snapshots in a collapsed version history and shows the last available snapshot while an update is running.
 
 ### 4.3 Grow My Business `/grow`
 

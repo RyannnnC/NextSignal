@@ -14,6 +14,11 @@ export function openAuthRuntime(config: z.infer<typeof LocalAuthConfig>) {
     new Pool({ ...common, user: 'nextsignal_auth_backend', password: config.backendPassword }),
     new Pool({ ...common, user: 'nextsignal_auth_queue', password: config.queuePassword }),
   );
+  return bindAuthRuntime(config, db);
+}
+
+/** Resolve verified Supabase identities through restricted application and queue pools. */
+export function bindAuthRuntime(config: { url: string; key: string }, db: PostgresDatabase) {
   const auth = createClient(config.url, config.key, { auth: { persistSession: false, autoRefreshToken: false } });
   const sessions = {
     /** 每次从 Auth 服务器核实 JWT，再检查会话仍然存在。 */

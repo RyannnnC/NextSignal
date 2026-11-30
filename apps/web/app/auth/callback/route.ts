@@ -1,3 +1,4 @@
+import { authOrigin } from '../../../lib/auth-mode';
 import { cookies } from 'next/headers';
 import { supabaseServer } from '../../../lib/supabase-server';
 import { authReturn } from '../../../lib/auth-return';
@@ -5,8 +6,8 @@ import { authReturn } from '../../../lib/auth-return';
 /** 用 PKCE 验证码交换会话，失败时返回通用错误，不回显验证码。 */
 export async function GET(request: Request) {
   const url = new URL(request.url);
-  const origin = 'http://127.0.0.1:3000';
-  if (process.env.NEXTSIGNAL_AUTH_MODE !== 'supabase-local' || process.env.NODE_ENV === 'production' || request.headers.get('host') !== '127.0.0.1:3000') return new Response(null, { status: 404 });
+  const origin = authOrigin();
+  if (!origin || process.env.NODE_ENV === 'production' || request.headers.get('host') !== new URL(origin).host) return new Response(null, { status: 404 });
   const code = url.searchParams.get('code');
   if (code && code.length < 2048) {
     const client = await supabaseServer();

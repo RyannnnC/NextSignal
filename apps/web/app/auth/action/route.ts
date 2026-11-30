@@ -1,3 +1,4 @@
+import { authOrigin } from '../../../lib/auth-mode';
 import { z } from 'zod';
 import { cookies } from 'next/headers';
 import { supabaseServer } from '../../../lib/supabase-server';
@@ -11,8 +12,9 @@ const Input = z.object({
 /** 受同源保护的认证入口，凭据只转交本地 Supabase Auth。 */
 export async function POST(request: Request) {
   const headers = { 'Cache-Control': 'no-store' };
-  if (process.env.NEXTSIGNAL_AUTH_MODE !== 'supabase-local' || process.env.NODE_ENV === 'production') return Response.json({ error: 'unavailable' }, { status: 404, headers });
-  if (request.headers.get('host') !== '127.0.0.1:3000' || request.headers.get('origin') !== 'http://127.0.0.1:3000') return Response.json({ error: 'origin_required' }, { status: 403, headers });
+  const origin = authOrigin();
+  if (!origin || process.env.NODE_ENV === 'production') return Response.json({ error: 'unavailable' }, { status: 404, headers });
+  if (request.headers.get('host') !== new URL(origin).host || request.headers.get('origin') !== origin) return Response.json({ error: 'origin_required' }, { status: 403, headers });
   if (!request.headers.get('content-type')?.startsWith('application/json')) return Response.json({ error: 'invalid_input' }, { status: 415, headers });
   try {
     const chunks: Uint8Array[] = [];
@@ -35,7 +37,7 @@ export async function POST(request: Request) {
     }
     if (input.action === 'forgot-password') {
       const email = z.email().parse(input.email);
-      await client.auth.resetPasswordForEmail(email, { redirectTo: 'http://127.0.0.1:3000/auth/callback?flow=recovery' });
+      await client.auth.resetPasswordForEmail(email, { redirectTo: origin + '/auth/callback?flow=recovery' });
       return Response.json({ ok: true }, { headers });
     }
     if (input.action === 'reset-password') {
@@ -47,7 +49,7 @@ export async function POST(request: Request) {
     const email = z.email().parse(input.email), password = z.string().min(input.action === 'sign-up' ? 12 : 1).parse(input.password);
     if (input.action === 'sign-up') {
       (await cookies()).set('nextsignal-auth-return', authReturn(input.next), { httpOnly: true, sameSite: 'lax', path: '/auth', maxAge: 900 });
-      const { error } = await client.auth.signUp({ email, password, options: { emailRedirectTo: 'http://127.0.0.1:3000/auth/callback' } });
+      const { error } = await client.auth.signUp({ email, password, options: { emailRedirectTo: origin + '/auth/callback' } });
       // Registration responses do not reveal whether an address already exists.
       return Response.json({ ok: !error }, { status: error ? 400 : 200, headers });
     }

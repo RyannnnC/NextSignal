@@ -1,6 +1,7 @@
 node_modules/
 .next/
 .next-e2e/
+.next-staging/
 .next-e2e/
 .local/
 .env*

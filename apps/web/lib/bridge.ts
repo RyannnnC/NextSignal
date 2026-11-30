@@ -5,23 +5,27 @@ import { z } from 'zod';
 import { cookies } from 'next/headers';
 import { isFixtureRoute } from '@nextsignal/contracts';
 import { supabaseServer } from './supabase-server';
+import { authOrigin } from './auth-mode';
 
 const Runtime = z.object({ url: z.string().refine(value => {
+  if (process.env.NEXTSIGNAL_AUTH_MODE === 'supabase-staging') return value === 'http://127.0.0.1:4312';
   if (!process.env.NEXTSIGNAL_E2E_PG_PORT) return value === 'http://127.0.0.1:4311';
   const match = /^http:\/\/127\.0\.0\.1:(\d+)$/.exec(value);
   return Boolean(match && Number(match[1]) > 0 && Number(match[1]) <= 65535);
 }), key: z.string().regex(/^[a-f0-9]{64}$/) }).strict();
 /** 检查本地运行开关、来源和路由，再转发到受保护的 worker。 */
 export async function bridge(request: Request, path: string): Promise<Response> {
-  const realAuth = process.env.NEXTSIGNAL_AUTH_MODE === 'supabase-local';
+  const origin = authOrigin();
+  const realAuth = Boolean(origin);
+  const staging = process.env.NEXTSIGNAL_AUTH_MODE === 'supabase-staging';
   if ((!realAuth && process.env.NEXTSIGNAL_LOCAL_FIXTURE !== '1') || process.env.NODE_ENV === 'production') return error(503, 'local_runtime_only');
   const host = request.headers.get('host');
-  const port = realAuth ? 3000 : 3001;
-  if (host !== `127.0.0.1:${port}` && (realAuth || host !== `localhost:${port}`)) return error(403, 'loopback_only');
+  const expectedHost = origin ? new URL(origin).host : '127.0.0.1:3001';
+  if (host !== expectedHost && (realAuth || host !== 'localhost:3001')) return error(403, 'loopback_only');
   if (!['GET', 'HEAD'].includes(request.method) && request.headers.get('origin') !== `http://${host}`) return error(403, 'origin_required');
   if (!isFixtureRoute(path, request.method)) return error(404, 'not_found');
   try {
-    const runtime = Runtime.parse(JSON.parse(await readFile(resolve(process.env.NEXTSIGNAL_ROOT ?? resolve(process.cwd(), '../..'), '.local/runtime.json'), 'utf8')));
+    const runtime = Runtime.parse(JSON.parse(await readFile(resolve(process.env.NEXTSIGNAL_ROOT ?? resolve(process.cwd(), '../..'), staging ? '.local/runtime-staging.json' : '.local/runtime.json'), 'utf8')));
     const jar = await cookies();
     let token = jar.get('next_signal_session')?.value;
     if (realAuth && path !== 'health') {

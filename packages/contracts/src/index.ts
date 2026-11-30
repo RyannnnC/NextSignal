@@ -14,6 +14,7 @@ export function isFixtureRoute(path: string, method: string): boolean {
 
 export const FIXTURE_NOTICE = 'Local fixture mode: your idea and reports stay in this local database. No external AI, search provider or marketing service receives them. Profile preparation is a deterministic placeholder, not AI research. Use test ideas only. Delete a project to remove its input, versions, runs and reports. Local fixture accounts are not production authentication.';
 export const LOCAL_AUTH_NOTICE = 'Local preview: your email, ideas and private reports stay in the local Supabase stack. We use templates to prepare profiles and reports. If enabled, the ABS comparison requests public Census data using selected locality codes. Your email and idea text stay local. Use test ideas only. Deleting a project removes its input, versions, runs and reports.';
+export const STAGING_AUTH_NOTICE = 'Hosted test preview: your account, idea and private report are stored in the Sydney Supabase test project. Reports use simulated research. Use test ideas only. Deleting a project removes its input, versions, runs and reports.';
 
 export const Id = z.uuid();
 export const Timestamp = z.iso.datetime();
@@ -49,7 +50,7 @@ export const CreateProject = z.object({
   budgetAud: z.number().finite().nonnegative().max(Number.MAX_SAFE_INTEGER).optional(),
   geography: Geography,
   processingConsent: z.literal(true),
-  noticeVersion: z.enum(['local-fixture-v1', 'local-auth-preview-v1']),
+  noticeVersion: z.enum(['local-fixture-v1', 'local-auth-preview-v1', 'hosted-staging-preview-v1']),
   marketingOptIn: z.boolean().default(false),
   scenario: Scenario.default('normal'),
   requestKey: Id,

@@ -57,3 +57,5 @@ The owner approved English and Simplified Chinese UI switching, with self-hosted
 ## Current implementation
 
 Local Supabase Auth is the everyday development entry point. The Validate preview creates private, versioned reports and can use the explicitly enabled ABS development comparison. Grow, paid research, publishing and production deployment are future work. The original fixture database remains available separately. [Local Auth](operations/LOCAL_SUPABASE_AUTH.md) · [Provider register](providers/LICENSE_REGISTER.md)
+
+Resend is the provisional choice for hosted transactional email, starting with signup confirmation and password recovery via Supabase Auth custom SMTP. Integration and external delivery verification are pending. [Production email plan](PRODUCTION_INFRASTRUCTURE_PLAN.md#transactional-email)

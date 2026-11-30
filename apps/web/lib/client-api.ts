@@ -1,4 +1,12 @@
 import { ApiError } from '@nextsignal/contracts';
+import { useSyncExternalStore } from 'react';
+
+const subscribeToHydration = () => () => {};
+
+/** Keep authentication submits disabled until the client handler is available. */
+export function useAuthFormReady() {
+  return useSyncExternalStore(subscribeToHydration, () => true, () => false);
+}
 
 type AuthAction =
   | { action: 'sign-in' | 'sign-up'; email: FormDataEntryValue | null; password: FormDataEntryValue | null; next: string }

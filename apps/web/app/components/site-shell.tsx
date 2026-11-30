@@ -12,7 +12,7 @@ import { homeHeadline, Locale, translate } from '../../lib/i18n';
 import { LanguageSwitch } from '../language-switch';
 import styles from './site-shell.module.css';
 
-const Language = createContext<{locale: Locale; t: (text: string) => string; realAuth: boolean} | null>(null);
+const Language = createContext<{locale: Locale; t: (text: string) => string; realAuth: boolean; hostedPreview: boolean} | null>(null);
 const authTitles: Record<string, string> = {
   '/auth/sign-in': 'Sign In', '/auth/sign-up': 'Create your account',
   '/auth/forgot-password': 'Reset password', '/auth/reset-password': 'Set a new password',
@@ -24,7 +24,7 @@ export function useLanguage() {
   return value;
 }
 /** 提供全站布局及语言偏好。 */
-export function SiteShell({children, realAuth = false}: {children: ReactNode; realAuth?: boolean}) {
+export function SiteShell({children, realAuth = false, hostedPreview = false}: {children: ReactNode; realAuth?: boolean; hostedPreview?: boolean}) {
   const [locale, setLocale] = useState<Locale>('en');
   const pathname = usePathname();
   const reportPage = pathname.startsWith('/projects/');
@@ -64,7 +64,7 @@ export function SiteShell({children, realAuth = false}: {children: ReactNode; re
     setLocale(value);
     try { localStorage.setItem('next-signal-language', value); } catch { /* In-memory switching remains available. */ }
   }
-  return <Language.Provider value={{locale,t,realAuth}}>
+  return <Language.Provider value={{locale,t,realAuth,hostedPreview}}>
     <a className="skip" href="#main">{t('Skip to content')}</a>
     <header className={`${styles.header} ${focusedLayout ? styles.focused : ''}`}>
       <div className={`site-header ${styles.headerInner}`}>
@@ -104,7 +104,7 @@ export function SiteShell({children, realAuth = false}: {children: ReactNode; re
       <div className={styles.footerInner}>
         <div className={styles.footerBrand}>
           <Image className={styles.brandImage} src={brandLogo} alt="NextSignal" sizes="160px" />
-          <p>{t('Local development only. Use test ideas, not confidential business information.')}</p>
+          <p>{t(hostedPreview ? 'Hosted test preview. Use test ideas, not confidential business information.' : 'Local development only. Use test ideas, not confidential business information.')}</p>
         </div>
         <nav aria-label={t('Footer navigation')} className={styles.footerNav}>
           <Link href="/validate">{t('Try the free preview')}</Link>

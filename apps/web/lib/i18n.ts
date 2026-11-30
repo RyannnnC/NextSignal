@@ -1,10 +1,20 @@
 import { z } from 'zod';
-import { FIXTURE_NOTICE, LOCAL_AUTH_NOTICE } from '@nextsignal/contracts';
+import { FIXTURE_NOTICE, LOCAL_AUTH_NOTICE, STAGING_AUTH_NOTICE } from '@nextsignal/contracts';
 
 export const Locale = z.enum(['en', 'zh-CN']);
 export type Locale = z.infer<typeof Locale>;
 export const homeHeadline = ['Test your idea.', 'Start with evidence.'] as const;
 const zh: Record<string, string> = {
+  [STAGING_AUTH_NOTICE]: '托管测试预览：你的账号、创意和私有报告保存在悉尼 Supabase 测试项目中。报告采用模拟研究。请只使用测试创意。删除项目会移除其输入、版本、任务和报告。',
+  'Private hosted test preview. Use a test idea.': '私有托管测试预览，请使用测试创意。',
+  'I understand the hosted test processing notice.': '我已了解托管测试数据处理说明。',
+  'Hosted test preview. Use test ideas, not confidential business information.': '托管测试预览。请使用测试创意，避免输入商业机密。',
+  'Version history': '版本历史',
+  'Report saved': '报告保存于',
+  'Report update in progress': '报告正在更新',
+  'No report yet': '尚无报告',
+  'Open last available report': '打开上一份可用报告',
+  'A new report is being generated. The last available version is shown below.': '新报告正在生成，下方显示上一份可用报告。',
   "Load example": "载入示例",
   "Research brief": "研究简报",
   "Your idea": "你的创意",

@@ -4,7 +4,7 @@ import { FixtureProvider, LOCAL_ACCOUNTS, openFixtureDatabase, type FixtureDatab
 import { Projects } from '@nextsignal/application/projects';
 import { ResearchRunner } from '@nextsignal/application/runner';
 import { LOCAL_OPPORTUNITY_EXAMPLE, SydneyAreaId } from '@nextsignal/contracts';
-import { presentReport, reportPath, reportReturnPath } from '../apps/web/lib/report-presentation';
+import { currentReportPath, presentReport, reportPath, reportReturnPath } from '../apps/web/lib/report-presentation';
 import { authReturn } from '../apps/web/lib/auth-return';
 import { createInput, prepared } from './helpers';
 
@@ -28,7 +28,30 @@ it('binds an immutable report overview to its saved profile, preserves missing e
 it('allows only canonical internal report return paths', () => {
   const path = reportPath(randomUUID(),randomUUID());
   expect(reportReturnPath(path)).toBe(path);
+  const current = currentReportPath(randomUUID());
+  expect(authReturn(current)).toBe(current);
   for (const invalid of ['https://example.com', '//example.com', '/validate', path+'?next=evil', path+'/..', '/projects/not-a-uuid/reports/x', ['x']]) expect(reportReturnPath(invalid)).toBeUndefined();
+});
+
+it('keeps the last available report through queued and cancelled updates, then opens the saved new version', async () => {
+  const projects = new Projects(db), actor = LOCAL_ACCOUNTS.alice;
+  const { id, profileId } = await prepared(projects, actor);
+  const runner = new ResearchRunner(db, new FixtureProvider());
+  await runner.processOne();
+  const first = await projects.get(actor, id);
+  const previous = first.reports[0]!;
+  const updated = await projects.confirm(actor, id, {
+    profileId, profile: { ...first.profiles.at(-1)!.content, customer: 'Weekend customers' }, requestKey: randomUUID(),
+  });
+  const run = await projects.start(actor, id, { profileId: updated, requestKey: randomUUID() });
+  expect(presentReport(await projects.get(actor, id), id, 'current')).toMatchObject({ report: previous, index: 0, updating: true });
+  await projects.cancel(actor, id, run);
+  expect(presentReport(await projects.get(actor, id), id, 'current')).toMatchObject({ report: previous, index: 0, updating: false });
+  await projects.start(actor, id, { profileId: updated, requestKey: randomUUID() });
+  await runner.processOne();
+  const finished = await projects.get(actor, id);
+  expect(presentReport(finished, id, 'current')).toMatchObject({ index: 1, updating: false, profile: { customer: 'Weekend customers' } });
+  expect(presentReport(finished, id, previous.id)?.report).toEqual(previous);
 });
 
 it('persists unavailable population with no recorded fallback when ABS fails', async () => {

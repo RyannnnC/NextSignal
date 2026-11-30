@@ -1,12 +1,13 @@
 'use client';
 import { useState, type FormEvent } from 'react';
 import Link from 'next/link';
-import { requestAuth } from '../../lib/client-api';
+import { requestAuth, useAuthFormReady } from '../../lib/client-api';
 import { useLanguage } from './site-shell';
 
 /** 通过同源服务端入口请求恢复邮件或更新已验证账号的密码。 */
 export function PasswordForm({ reset = false }: { reset?: boolean }) {
   const { t } = useLanguage();
+  const ready = useAuthFormReady();
   const [error, setError] = useState('');
   const [success, setSuccess] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -23,11 +24,11 @@ export function PasswordForm({ reset = false }: { reset?: boolean }) {
     finally { setBusy(false); }
   }
   return <div className="flow-layout"><h1>{t(reset ? 'Set a new password' : 'Reset password')}</h1>
-    <section className="flow-form"><form onSubmit={submit} aria-busy={busy}>
+    <section className="flow-form"><form method="post" onSubmit={submit} aria-busy={busy}>
       <label htmlFor={reset ? 'password' : 'email'}>{t(reset ? 'Password' : 'Email')}</label>
       {reset ? <input id="password" name="password" type="password" autoComplete="new-password" minLength={12} maxLength={128} required />
         : <input id="email" name="email" type="email" autoComplete="email" maxLength={320} required />}
-      <button disabled={busy}>{t(busy ? 'Please wait…' : reset ? 'Update password' : 'Send reset link')}</button>
+      <button disabled={!ready || busy}>{t(busy ? 'Please wait…' : reset ? 'Update password' : 'Send reset link')}</button>
     </form>
     {busy && <p role="status">{t(reset ? 'Updating password…' : 'Requesting reset email…')}</p>}
     {error && <p className="error-banner" role="alert">{t(error)}</p>}

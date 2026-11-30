@@ -6,10 +6,13 @@ import { readLocalAuth } from '@nextsignal/adapters/auth-config';
 
 /** 服务端维护 HttpOnly 会话 cookie，刷新只在可写路由中发生。 */
 export async function supabaseServer() {
-  const config = await readLocalAuth(process.env.NEXTSIGNAL_ROOT ?? resolve(process.cwd(), '../..'));
+  const root = process.env.NEXTSIGNAL_ROOT ?? resolve(process.cwd(), '../..');
+  const config = process.env.NEXTSIGNAL_AUTH_MODE === 'supabase-staging'
+    ? { url: process.env.NEXTSIGNAL_STAGING_AUTH_URL!, key: process.env.NEXTSIGNAL_STAGING_AUTH_KEY! }
+    : await readLocalAuth(root);
   const jar = await cookies();
   return createServerClient(config.url, config.key, {
-    cookieOptions: { name: 'nextsignal-auth', httpOnly: true, sameSite: 'lax', secure: false, path: '/' },
+    cookieOptions: { name: process.env.NEXTSIGNAL_AUTH_MODE === 'supabase-staging' ? 'nextsignal-staging-auth' : 'nextsignal-auth', httpOnly: true, sameSite: 'lax', secure: false, path: '/' },
     cookies: {
       getAll: () => jar.getAll(),
       setAll: values => { for (const { name, value, options } of values) jar.set(name, value, options); },

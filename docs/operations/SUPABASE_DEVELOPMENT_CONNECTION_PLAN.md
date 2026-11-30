@@ -2,11 +2,24 @@
 
 Updated 2026-11-10, Australia/Sydney. Scope is the existing M1 database path and access controls in the Sydney development project.
 
-The repository naming cutover has only been rehearsed locally for the hosted migration scope. The default browser application and its Auth tests use loopback Supabase. The Sydney commands below describe separately authorized hosted operations. They do not form part of local initialization or CI. [Naming cutover](DATABASE_NAMING_CUTOVER.md)
+The default browser application and its Auth tests use loopback Supabase. The Sydney project is the staging target for a separate opt-in browser preview. Hosted operations do not form part of local initialization or CI. [Naming cutover](DATABASE_NAMING_CUTOVER.md)
+
+## Staging browser acceptance
+
+On 2026-11-30 the staging application schemas were backed up and restored to an isolated database before the naming cutover. The rehearsal matched 21 application tables. The remote cutover preserved the eight historical migration entries and the existing schema and role object IDs. An additive Auth migration now allows owner-scoped workspace provisioning and lets the worker check a verified session. Two dedicated, restricted staging database logins passed TLS and role checks. The migration credential is used only for operations tooling.
+
+- Run `npm run dev:staging` with the ignored `.env.local` publishable Auth configuration and `.local/staging-db.json` provisioned by the operator. Open `http://127.0.0.1:3002/auth/sign-in`. The app and worker listen only on loopback and use separate ports and cookies from local development.
+- In the Supabase Auth URL configuration, allow `http://127.0.0.1:3002/auth/callback`. Use an eligible project-team address for the default mail service, or configure Resend SMTP for an approved staging sender. Open the registration email link in the original browser, then sign out and sign back in to confirm password login.
+- Enter a synthetic idea under Validate My Idea. Generate the preview report, open it from My Reports, refresh it, and check that an unauthenticated or different account cannot read it. Staging uses the simulated research runner with live providers disabled.
+- Browser entry point and database connectivity are separate acceptance checks from email delivery, callback, and authenticated report retrieval. Record those end-to-end results only after running them against the staging project.
+
+On 2026-11-30 a user-authorized Gmail address received the staging registration email from `no-reply@notify.nextsignal.com.au` through Resend SMTP. The verification link returned through the allowed callback. The browser signed out and signed back in with the registered password, generated the first private simulated report, reopened it from My Reports, and refreshed the stable `/reports/current` route. The first password sign-in attempt returned the generic sign-in error. Refilling the form and resubmitting succeeded. Keep the acceptance account and its synthetic report available for inspection. SMTP credentials, account passwords, and verification links are excluded from this record.
+
+The staging commands also accept the former `.env.supabase-dev.local` name when `.env.local` is absent. Keep both filenames ignored by Git.
 
 ## First increment — read-only connection probe
 
-Set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` in the ignored `.env.supabase-dev.local` at the repository root. Use the project's default HTTPS URL from the development dashboard. Run `npm run supabase:preflight` from the root. The command checks the key against the hosted Auth settings endpoint without signing in. The browser and local fixture runtime do not read this file.
+Set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` in the ignored `.env.local` at the repository root. Use the project's default HTTPS URL from the development dashboard. Run `npm run supabase:preflight` from the root. The command checks the key against the hosted Auth settings endpoint without signing in. The browser and local fixture runtime do not read this file.
 
 For the optional SQL metadata probe, add the three entries in [the database template](../../config/supabase-dev.env.example) to the same file. Use the dashboard project reference, a direct or Sydney session-mode PostgreSQL URL on port 5432, and the dashboard CA certificate file. Percent-encode reserved characters in the URL password. The probe verifies TLS, compares the API and database target identifiers, and inspects PostgreSQL version and schema markers in a read-only transaction. The direct connection hostname does not establish the region. The mutating commands require the Sydney Session pooler and matching project reference. [Connection modes](https://supabase.com/docs/guides/database/connecting-to-postgres)
 
@@ -58,7 +71,7 @@ The current SQL adapter sets `request.jwt.claim.sub`, which the hosted actor hel
 
 ## Environment and file scope
 
-The [placeholder template](../../config/supabase-dev.env.example) is for migration tooling. Copy it to the ignored .env.supabase-dev.local and set the project reference, migration URL and CA file there. Use separate restricted web and queue connection strings only when the application integration is approved. Auth SDK configuration, publishable keys and OAuth callbacks belong to a later identity slice. Do not place database credentials or service credentials in NEXT_PUBLIC variables.
+The [placeholder template](../../config/supabase-dev.env.example) is for migration tooling. Copy it to the ignored .env.local and set the project reference, migration URL and CA file there. Use separate restricted web and queue connection strings only when the application integration is approved. Auth SDK configuration, publishable keys and OAuth callbacks belong to a later identity slice. Do not place database credentials or service credentials in NEXT_PUBLIC variables.
 
 | Step | Exact files |
 | --- | --- |

@@ -54,8 +54,8 @@ test('real local signup, email verification, session, owner isolation, research 
     await expect.poll(async () => (await (await page.request.get(`/api/projects/${id}`)).json()).reports.length).toBe(2);
     await page.goto('/account/reports');
     const history = page.locator('.history-row').filter({ hasText: 'Revised synthetic project title' });
-    await expect(history.getByRole('link', { name: /View report/ })).toHaveCount(2);
-    await history.getByRole('link', { name: 'View report 2' }).click();
+    await expect(history.getByRole('link', { name: 'Open current report' })).toHaveCount(1);
+    await history.getByRole('link', { name: 'Open current report' }).click();
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Revised synthetic project title');
     await expect(page.getByRole('region', { name: 'Business Overview' }).getByText('Revised synthetic report customer', { exact: true })).toBeVisible();
     await page.goto(`/projects/${id}/reports/${report.id}`);

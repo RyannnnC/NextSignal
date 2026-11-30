@@ -6,8 +6,9 @@ import Link from 'next/link';
 import { z } from 'zod';
 import { ProjectView, SessionView } from '@nextsignal/contracts';
 import { api, ClientApiError, requestAuth } from '../../lib/client-api';
-import { reportPath } from '../../lib/report-presentation';
+import { activeRunStatuses, currentReportPath } from '../../lib/report-presentation';
 import { useLanguage } from './site-shell';
+import styles from './account-reports.module.css';
 
 const IdList = z.object({ ids: z.array(z.uuid()) });
 const pageSize = 6;
@@ -74,7 +75,7 @@ export function AccountPage({ history }: { history: boolean }) {
     }).finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
   }, [history, page]);
-  return <div className="flow-layout">
+  return <div className={history ? styles.layout : 'flow-layout'}>
     <div><h1>{t(history ? 'My reports' : 'Account')}</h1><p>{t(history ? 'Reopen a private report or continue a saved project.' : realAuth ? 'Manage your account and private reports.' : 'Manage your local preview session.')}</p></div>
     <div className="flow-content">
     {loading && <p role="status">{t('Loading project…')}</p>}
@@ -98,14 +99,31 @@ export function AccountPage({ history }: { history: boolean }) {
         }}>{t(signingOut ? 'Signing out…' : 'Sign out')}</button>
       </div>
     </section>}
-    {session && history && !loading && <section aria-label={t('My reports')}>
+    {session && history && !loading && <section className={styles.list} aria-label={t('My reports')}>
       {ids.length === 0 && <><p>{t('No projects yet.')}</p><Link className="button" href="/validate">{t('Validate My Idea')}</Link></>}
-      {projects.map(project => <article className="history-row" key={project.id}>
-        <h2>{project.profiles.at(-1)?.content.summary || t('Open project')}</h2>
-        <p>{t('Validate My Idea')} · {project.profiles.at(-1)?.content.geography.state ?? t('Australia')} · {t(project.runs.at(-1)?.status ?? 'No run has started.')}</p>
-        <ul>{project.reports.map((report, index) => <li key={report.id}><Link href={reportPath(project.id, report.id)}>{t('View report')} {index + 1}</Link> · <time dateTime={report.createdAt}>{new Intl.DateTimeFormat(locale === 'en' ? 'en-AU' : 'zh-CN', { dateStyle: 'medium' }).format(new Date(report.createdAt))}</time></li>)}</ul>
-        <div className="button-row"><Link className="button secondary" href={`/validate/${project.id}/review`}>{t('Open project')}</Link>
-          <button className="secondary danger" onClick={async () => {
+      {projects.map(project => {
+        const latest = project.reports.at(-1);
+        const profile = project.profiles.at(-1)?.content;
+        const run = project.runs.at(-1);
+        const updating = run && activeRunStatuses.has(run.status);
+        return <article className={`history-row ${styles.row}`} key={project.id}>
+          <div className={styles.rowHeader}>
+            <div>
+              <h2>{profile?.summary || t('Open project')}</h2>
+              <p className={styles.meta}>
+                <span>{profile?.targetRegion || profile?.geography.state || t('Australia')}</span>
+                {latest && <time dateTime={latest.createdAt}>{t('Report saved')} · {new Intl.DateTimeFormat(locale === 'en' ? 'en-AU' : locale, { dateStyle: 'medium' }).format(new Date(latest.createdAt))}</time>}
+              </p>
+              {updating && <span className="chip neutral">{t(latest ? 'Report update in progress' : 'Generating your report')}</span>}
+              {!latest && !updating && <p className={styles.meta}>{t('No report yet')}</p>}
+            </div>
+            <Link className={`button ${styles.open}`} href={latest ? currentReportPath(project.id) : `/validate/${project.id}/review`}>
+              {t(latest ? 'Open current report' : 'Open project')}
+            </Link>
+          </div>
+          <div className={styles.projectActions}>
+            {latest && <Link className="text-action" href={`/validate/${project.id}/review`}>{t('Open project')}</Link>}
+            <button className={styles.delete} onClick={async () => {
             if (!window.confirm(t('Delete this project and all its reports?'))) return;
             try {
               await api(`projects/${project.id}`, 'DELETE');
@@ -114,9 +132,10 @@ export function AccountPage({ history }: { history: boolean }) {
               setIds(keys => keys.filter(id => id !== project.id));
               if (projects.length === 1 && page > 0) setPage(page - 1);
             } catch { setError(true); }
-          }}>{t('Delete project and reports')}</button>
-        </div>
-      </article>)}
+            }}>{t('Delete project and reports')}</button>
+          </div>
+        </article>;
+      })}
       {ids.length > pageSize && <div className="button-row">
         <button className="secondary" disabled={page === 0} onClick={() => setPage(page - 1)}>{t('Previous page')}</button>
         <button className="secondary" disabled={(page + 1) * pageSize >= ids.length} onClick={() => setPage(page + 1)}>{t('Next page')}</button>

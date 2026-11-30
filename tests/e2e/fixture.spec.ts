@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
+import type { ProjectView } from '@nextsignal/contracts';
 
 test.afterEach(async ({page}) => { await page.request.delete('/api/session',{headers:{origin:'http://127.0.0.1:3001'}}); });
 
@@ -55,7 +56,7 @@ test('idea → correction → private fixture report → new version → deletio
     await page.screenshot({ path: '.local/validate-report-context.png', fullPage: true });
     expect((await context.cookies()).find(c => c.name === 'next_signal_session')).toMatchObject({ httpOnly: true, sameSite: 'Strict' });
     expect(await page.evaluate(() => document.cookie)).not.toContain('next_signal_session');
-    const before = await (await page.request.get(`/api/projects/${id}`)).json() as { reports: unknown[] };
+    const before = await (await page.request.get(`/api/projects/${id}`)).json() as ProjectView;
     expect(before.reports[0]).toMatchObject({ referenceProfile: { customer: 'Australian independent software founders', targetRegion: 'Haymarket 2000', budgetAud: 0 }, actions: expect.arrayContaining([expect.objectContaining({ steps: expect.stringContaining('free recruitment channels') })]) });
     await page.getByRole('link', { name: 'Back to project', exact: true }).click();
     await expect(page.getByLabel('Intended customer — founder statement')).toHaveValue('Australian independent software founders');
@@ -67,17 +68,39 @@ test('idea → correction → private fixture report → new version → deletio
     await page.locator('#project-budget').fill('');
     await page.getByRole('button', { name: 'Update preview report' }).click();
     await expect(page.getByRole('link', { name: 'Open current report' })).toBeVisible();
-    const after = await (await page.request.get(`/api/projects/${id}`)).json() as { reports: unknown[] };
+    const after = await (await page.request.get(`/api/projects/${id}`)).json() as ProjectView;
     expect(after.reports[0]).toEqual(before.reports[0]);
     expect(after.reports[1]).toMatchObject({ actions: expect.arrayContaining([expect.objectContaining({ steps: expect.stringContaining('choose an affordable experiment spending cap') })]) });
+    const current = await context.newPage();
+    try {
+      let published = false;
+      const queued = { ...after, reports: before.reports, runs: [...before.runs, { ...after.runs.at(-1)!, status: 'queued' }] };
+      await current.route(`**/api/projects/${id}`, route => route.fulfill({ json: published ? after : queued }));
+      await current.goto(`/projects/${id}/reports/current`);
+      await expect(current.getByRole('status')).toContainText('The last available version is shown below.');
+      const overview = current.getByRole('region', { name: 'Business Overview' });
+      await expect(overview.getByText('Australian independent software founders', { exact: true })).toBeVisible();
+      published = true;
+      await expect(overview.getByText('Australian early-stage founders with a corrected profile', { exact: true })).toBeVisible();
+      await expect(current).toHaveURL(new RegExp(`/projects/${id}/reports/current$`));
+    } finally {
+      await current.close();
+    }
     await page.goto(firstReportPath!);
     await expect(page.getByRole('region', { name: 'Business Overview' }).getByText('Australian independent software founders', { exact: true })).toBeVisible();
     await page.setViewportSize({ width: 1440, height: 1000 });
     await page.setViewportSize({ width: 375, height: 812 });
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
     await page.goto('/account/reports');
-    const history = page.locator('.history-row').filter({ has: page.locator(`a[href="${firstReportPath}"]`) });
-    await expect(history.getByRole('link', { name: 'View report 2' })).toBeVisible();
+    const history = page.locator('.history-row').filter({ has: page.locator('a[href="/projects/' + id + '/reports/current"]') });
+    await expect(history.getByRole('link', { name: 'Open current report' })).toHaveCount(1);
+    await history.getByRole('link', { name: 'Open current report' }).click();
+    await expect(page.getByText('Report version 2', { exact: true }).first()).toBeVisible();
+    await page.getByText('Version history', { exact: true }).click();
+    await page.getByRole('link', { name: 'Report version 1', exact: true }).click();
+    await expect(page).toHaveURL(new URL(firstReportPath!, 'http://127.0.0.1:3001').href);
+    await expect(page.getByRole('link', { name: 'Open current report' })).toBeVisible();
+    await page.goto('/account/reports');
     page.once('dialog', dialog => void dialog.accept());
     await history.getByRole('button', { name: 'Delete project and reports' }).click();
     await expect(page.getByRole('status')).toContainText('deleted');

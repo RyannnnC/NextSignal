@@ -15,6 +15,7 @@
 | Secret ideas | Private by default, data retention/deletion, restricted staff access, separate data use permission; do not re-use customer concepts in marketing/training | OPEN |
 | Overseas providers | Map where LLM, providers, cloud and support can access personal data, assess cross-border rules and disclosures | OPEN |
 | Security | SSRF controls, multi-tenant permissions, encryption, MFA, logs, back-up and incident plan | OPEN |
+| Transactional email | Validate Resend as the planned Supabase Auth SMTP provider. Verify the sending domain, confirm external delivery for signup and password recovery in staging, and record provider data handling and limits. [Production email plan](PRODUCTION_INFRASTRUCTURE_PLAN.md#transactional-email) | PLANNED |
 | Marketing | Opt-in consent for promotional emails/SMS; sender identification; working unsubscribe; proof of consent | OPEN |
 | Data licensing | Written review of ABS, DataForSEO, AnswerThePublic rights to display, cache, export and commercialize results; Loot Drop references separately | OPEN |
 | IP/content | Respect copyright and attribution; only use authorised logos/testimonials; original reports instead of republishing competitors' research | OPEN |

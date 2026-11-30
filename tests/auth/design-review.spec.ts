@@ -135,7 +135,7 @@ test('real local account and report layouts @design', async ({ page }) => {
     await expect(page.getByRole('navigation', { name: 'Report navigation' })).toBeHidden();
     await page.goto('/account/reports');
     const list = page.getByRole('region', { name: 'My reports' });
-    await expect(list.getByRole('link', { name: 'View report 1' })).toBeVisible();
+    await expect(list.getByRole('link', { name: 'Open current report' })).toBeVisible();
     await page.setViewportSize({ width: 1440, height: 960 });
     expect((await list.boundingBox())?.width).toBeGreaterThan(700);
     await capture(page, 'reports');

@@ -3,12 +3,13 @@
 import { useState, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { requestAuth } from '../../lib/client-api';
+import { requestAuth, useAuthFormReady } from '../../lib/client-api';
 import { useLanguage } from './site-shell';
 
 /** 通过服务端认证入口提交注册或登录，浏览器不保存访问令牌。 */
 export function AuthForm({ signup = false, returnTo = '/account', verificationError = false }: { signup?: boolean; returnTo?: string; verificationError?: boolean }) {
   const { t } = useLanguage();
+  const ready = useAuthFormReady();
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(verificationError ? 'The verification link is invalid or expired. Sign in or register to try again.' : '');
@@ -30,11 +31,11 @@ export function AuthForm({ signup = false, returnTo = '/account', verificationEr
   return <div className="flow-layout">
     <div><h1>{t(signup ? 'Create your account' : 'Sign In')}</h1><p>{t('Use your email to access your private projects and reports.')}</p></div>
     <section className="flow-form">
-      <form onSubmit={submit} aria-busy={busy}>
+      <form method="post" onSubmit={submit} aria-busy={busy}>
         <label htmlFor="email">{t('Email')}</label><input id="email" name="email" type="email" autoComplete="email" required maxLength={320} />
         <label htmlFor="password">{t('Password')}</label><input id="password" name="password" type="password" autoComplete={signup ? 'new-password' : 'current-password'} minLength={signup ? 12 : 1} maxLength={128} required />
         {signup && <p>{t('Use at least 12 characters.')}</p>}
-        <button disabled={busy}>{t(busy ? 'Please wait…' : signup ? 'Create account' : 'Sign In')}</button>
+        <button disabled={!ready || busy}>{t(busy ? 'Please wait…' : signup ? 'Create account' : 'Sign In')}</button>
       </form>
       {busy && <p role="status">{t(signup ? 'Sending verification email…' : 'Signing in…')}</p>}
       {error && <p className="error-banner" role="alert">{t(error)}</p>}

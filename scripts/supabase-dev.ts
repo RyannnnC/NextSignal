@@ -1,5 +1,5 @@
 import { readFile } from 'node:fs/promises';
-import { parseEnv } from 'node:util';
+import { readStagingEnv } from './lib/staging-env.js';
 import { Client } from 'pg';
 import { createClient } from '@supabase/supabase-js';
 import { z } from 'zod';
@@ -23,22 +23,18 @@ const migrations = [
   'hosted/migrations/202611100003_hosted_actor.sql',
   'migrations/202611120001_abs_cache.sql',
   'migrations/202611140001_abs_regional_indicators.sql',
+  'hosted/migrations/202611300001_staging_auth.sql',
 ] as const;
 
 /** 校验开发项目的配置，再按指定模式连接托管服务。 */
 async function preflight() {
   if (process.env.NODE_TLS_REJECT_UNAUTHORIZED === '0') throw new PreflightError('TLS verification must be enabled for Supabase preflight.');
-  const file = await readFile('.env.supabase-dev.local', 'utf8').catch(() => {
-    throw new PreflightError('Create the ignored .env.supabase-dev.local using the Supabase entries in .env.example.');
-  });
-  let variables: ReturnType<typeof parseEnv>;
-  try { variables = parseEnv(file); }
-  catch { throw new PreflightError('Could not parse .env.supabase-dev.local.'); }
+  const variables = await readStagingEnv(process.cwd()).catch((error: Error) => { throw new PreflightError(error.message); });
   if (!variables.NEXT_PUBLIC_SUPABASE_URL || !variables.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY) {
-    throw new PreflightError('Set NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY in .env.supabase-dev.local.');
+    throw new PreflightError('Set NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY in the staging environment file.');
   }
   const parsed = Environment.safeParse(variables);
-  if (!parsed.success) throw new PreflightError('Invalid or missing Supabase settings in .env.supabase-dev.local.');
+  if (!parsed.success) throw new PreflightError('Invalid or missing Supabase settings in the staging environment file.');
   const env = parsed.data;
   const api = new URL(env.NEXT_PUBLIC_SUPABASE_URL);
   const project = api.hostname.split('.')[0];
