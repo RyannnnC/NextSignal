@@ -1,4 +1,5 @@
 import { spawn } from 'node:child_process';
+import { randomBytes } from 'node:crypto';
 import { createServer } from 'node:net';
 import { resolve } from 'node:path';
 import { readLocalAuth } from '@nextsignal/adapters/auth-config';
@@ -55,7 +56,7 @@ const env = {
 };
 const children = [
   spawn(process.execPath, ['--import', 'tsx', 'apps/worker/src/main.ts'], { cwd: root, env, stdio: 'inherit', windowsHide: true }),
-  spawn(process.execPath, [resolve(root, 'node_modules/next/dist/bin/next'), 'dev', '--webpack', '--hostname', '127.0.0.1', '--port', String(port)], { cwd: resolve(root, 'apps/web'), env, stdio: 'inherit', windowsHide: true })
+  spawn(process.execPath, [resolve(root, 'node_modules/next/dist/bin/next'), 'dev', '--webpack', '--hostname', '127.0.0.1', '--port', String(port)], { cwd: resolve(root, 'apps/web'), env: { ...env, NEXTSIGNAL_RECOVERY_SECRET: randomBytes(32).toString('base64url') }, stdio: 'inherit', windowsHide: true })
 ];
 let stopping = false;
 /** 仅执行一次关闭操作，终止本次启动的子进程。 */

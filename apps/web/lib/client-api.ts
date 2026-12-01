@@ -10,14 +10,13 @@ export function useAuthFormReady() {
 
 type AuthAction =
   | { action: 'sign-in' | 'sign-up'; email: FormDataEntryValue | null; password: FormDataEntryValue | null; next: string }
-  | { action: 'forgot-password'; email: FormDataEntryValue | null }
-  | { action: 'reset-password'; password: FormDataEntryValue | null }
+  | { action: 'forgot-password'; email: FormDataEntryValue | null; next: string }
+  | { action: 'reset-password'; password: FormDataEntryValue | null; confirmation: FormDataEntryValue | null }
   | { action: 'sign-out' };
 
 /** 通过同源认证入口提交操作，交由各页面处理结果。 */
 export async function requestAuth(action: AuthAction) {
-  const response = await fetch('/auth/action', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(action), cache: 'no-store' });
-  return response.ok;
+  return fetch('/auth/action', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(action), cache: 'no-store' });
 }
 
 export class ClientApiError extends Error {

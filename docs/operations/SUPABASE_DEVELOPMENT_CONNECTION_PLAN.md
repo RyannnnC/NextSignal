@@ -10,6 +10,7 @@ On 2026-11-30 the staging application schemas were backed up and restored to an 
 
 - Run `npm run dev:staging` with the ignored `.env.local` publishable Auth configuration and `.local/staging-db.json` provisioned by the operator. Open `http://127.0.0.1:3002/auth/sign-in`. The app and worker listen only on loopback and use separate ports and cookies from local development.
 - In the Supabase Auth URL configuration, allow `http://127.0.0.1:3002/auth/callback`. Use an eligible project-team address for the default mail service, or configure Resend SMTP for an approved staging sender. Open the registration email link in the original browser, then sign out and sign back in to confirm password login.
+- With a disposable, authorized staging account, request a password reset from **Forgot password?**. Both signup and recovery return through the callback above. Open the recovery email in the browser that requested it, enter and confirm the new password, and verify that only the new password can sign in. Record this separately from registration-email verification.
 - Enter a synthetic idea under Validate My Idea. Generate the preview report, open it from My Reports, refresh it, and check that an unauthenticated or different account cannot read it. Staging uses the simulated research runner with live providers disabled.
 - Browser entry point and database connectivity are separate acceptance checks from email delivery, callback, and authenticated report retrieval. Record those end-to-end results only after running them against the staging project.
 

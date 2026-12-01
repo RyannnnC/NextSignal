@@ -4,8 +4,9 @@ import { authReturn } from '../../../lib/auth-return';
 
 export const metadata = { title: 'Create your account' };
 
-/** 注册仅在独立本地 Auth 模式下启用。 */
-export default async function Page({ searchParams }: { searchParams: Promise<{ next?: string | string[] }> }) {
+/** 在本地或 Staging Auth 模式下启用邮箱注册。 */
+export default async function Page({ searchParams }: { searchParams: Promise<{ next?: string | string[]; sent?: string }> }) {
   if (!authOrigin()) return <p>Registration is available in local Supabase mode.</p>;
-  return <AuthForm signup returnTo={authReturn((await searchParams).next)} />;
+  const { next, sent } = await searchParams;
+  return <AuthForm signup sent={sent === '1'} returnTo={authReturn(next)} />;
 }

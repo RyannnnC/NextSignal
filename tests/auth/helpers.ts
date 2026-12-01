@@ -4,17 +4,24 @@ import { Client } from 'pg';
 export const origin = { origin: 'http://127.0.0.1:3000' };
 
 /** 只从指定测试邮箱的 Mailpit 邮件提取验证链接，不保存含凭据的 trace。 */
-export async function verificationLink(email: string) {
-  let id = '';
+export async function verificationLink(email: string, kind: 'signup' | 'recovery' = 'signup') {
+  let href = '';
   await expect.poll(async () => {
     const messages = await (await fetch('http://127.0.0.1:55424/api/v1/messages')).json();
-    const match = messages.messages.find((item: { To: { Address: string }[] }) => item.To.some(to => to.Address === email));
-    id = match?.ID ?? '';
-    return Boolean(id);
+    const matches = (messages.messages as { ID: string; To: { Address: string }[] }[])
+      .filter(item => item.To.some(to => to.Address === email));
+    for (const { ID } of matches) {
+      const message = await (await fetch(`http://127.0.0.1:55424/api/v1/message/${ID}`)).json();
+      const link = /href="([^"]+)"/.exec(message.HTML)?.[1]?.replaceAll('&amp;', '&');
+      if (!link) continue;
+      const url = new URL(link);
+      if (url.origin === 'http://127.0.0.1:55421' && url.searchParams.get('type') === kind) {
+        href = link;
+        return true;
+      }
+    }
+    return false;
   }, { timeout: 20_000 }).toBe(true);
-  const message = await (await fetch(`http://127.0.0.1:55424/api/v1/message/${id}`)).json();
-  const href = /href="([^"]+)"/.exec(message.HTML)?.[1]?.replaceAll('&amp;', '&');
-  if (!href || new URL(href).origin !== 'http://127.0.0.1:55421') throw new Error('Unexpected email verification origin');
   return href;
 }
 

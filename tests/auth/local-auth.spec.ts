@@ -29,6 +29,12 @@ test('real local signup, email verification, session, owner isolation, research 
   await page.getByLabel('Password', { exact: true }).fill(password);
   await page.getByRole('button', { name: 'Sign In', exact: true }).click();
   await expect(page).toHaveURL('http://127.0.0.1:3000/account');
+  const nextPassword = randomBytes(24).toString('base64url');
+  const reset = { action: 'reset-password', password: nextPassword, confirmation: nextPassword };
+  expect((await page.request.post('/auth/action', { headers: origin, data: reset })).status()).toBe(401);
+  await page.goto('/auth/reset-password');
+  await expect(page.getByRole('main').getByRole('alert')).toContainText('invalid or expired');
+  await expect(page.getByLabel('New password', { exact: true })).toHaveCount(0);
   const created = await page.request.post('/api/projects', { headers: origin, data: {
     idea: 'Auth verification case for a small Australian computer repair service',
     geography: { country: 'AU', granularity: 'national' }, processingConsent: true,
@@ -82,24 +88,38 @@ test('real local signup, email verification, session, owner isolation, research 
   await page.getByRole('button', { name: 'Sign out', exact: true }).click();
   await expect(page).toHaveURL(/\/auth\/sign-in$/);
   expect((await page.request.get('/api/projects')).status()).toBe(401);
-  const nextPassword = randomBytes(24).toString('base64url');
-  await page.goto('/auth/forgot-password');
+  await page.goto('/auth/sign-in?next=%2Faccount%2Freports');
+  await page.getByRole('link', { name: 'Forgot password?', exact: true }).click();
+  await expect(page).toHaveURL(/\/auth\/forgot-password\?next=%2Faccount%2Freports$/);
+  await page.goto('/auth/callback?code=invalid&flow=recovery');
+  await expect(page.getByRole('main').getByRole('alert')).toContainText('invalid or expired');
+  await page.goto('/auth/forgot-password?next=%2Faccount%2Freports');
   await page.getByLabel('Email', { exact: true }).fill(email);
   await page.getByRole('button', { name: 'Send reset link', exact: true }).click();
   await expect(page.getByRole('status')).toContainText('check your email');
-  await page.goto(await verificationLink(email));
-  await expect(page).toHaveURL(/\/auth\/reset-password$/);
-  await page.getByLabel('Password', { exact: true }).fill(nextPassword);
+  await page.goto(await verificationLink(email, 'recovery'));
+  await expect(page).toHaveURL(/\/auth\/reset-password\?next=%2Faccount%2Freports$/);
+  await page.reload();
+  await page.getByLabel('New password', { exact: true }).fill(nextPassword);
+  const confirmation = page.getByLabel('Confirm new password', { exact: true });
+  await confirmation.fill(password);
+  await page.getByRole('button', { name: 'Update password', exact: true }).click();
+  await expect(page.getByRole('main').getByRole('alert')).toContainText('passwords don’t match');
+  expect((await page.request.post('/auth/action', { headers: origin, data: { ...reset, confirmation: password } })).status()).toBe(422);
+  await confirmation.fill(nextPassword);
   await page.getByRole('button', { name: 'Update password', exact: true }).click();
   await expect(page.getByRole('status')).toContainText('Password updated');
-  await page.goto('/account');
-  await page.getByRole('button', { name: 'Sign out', exact: true }).click();
+  expect((await page.request.get('/api/projects')).status()).toBe(401);
+  expect((await page.request.post('/auth/action', { headers: origin, data: reset })).status()).toBe(401);
+  expect((await page.request.post('/auth/action', { headers: origin, data: { action: 'sign-in', email, password } })).status()).toBe(400);
+  await page.getByRole('main').getByRole('link', { name: 'Sign In', exact: true }).click();
   await page.getByLabel('Email', { exact: true }).fill(email);
   await page.getByLabel('Password', { exact: true }).fill(nextPassword);
   await page.getByRole('button', { name: 'Sign In', exact: true }).click();
-  await expect(page).toHaveURL(/\/account$/);
+  await expect(page).toHaveURL(/\/account\/reports$/);
   const signedInCookies = (await page.context().cookies()).filter(cookie => /^nextsignal-auth(?:\.\d+)?$/.test(cookie.name));
   expect(signedInCookies.length).toBeGreaterThan(0);
+  await page.goto('/account');
   await page.getByRole('button', { name: 'Sign out', exact: true }).click();
   const expiredContext = await browser.newContext();
   try {

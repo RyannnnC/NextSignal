@@ -1,10 +1,12 @@
 import { authOrigin } from '../../../lib/auth-mode';
+import { authReturn } from '../../../lib/auth-return';
 import { PasswordForm } from '../../components/password-form';
+import { notFound } from 'next/navigation';
 
 export const metadata = { title: 'Reset password' };
 
-/** 独立本地 Auth 模式的邮件恢复页面。 */
-export default function Page() {
-  if (!authOrigin()) return <p>Recovery is available in local Supabase mode.</p>;
-  return <PasswordForm />;
+export default async function Page({ searchParams }: { searchParams: Promise<{ next?: string | string[]; error?: string }> }) {
+  if (!authOrigin()) notFound();
+  const { next, error } = await searchParams;
+  return <PasswordForm returnTo={authReturn(next)} expired={error === 'recovery'} />;
 }

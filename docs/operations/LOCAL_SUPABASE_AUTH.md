@@ -29,6 +29,8 @@ npm run dev
 
 Register with an email and a password of at least 12 characters. Open that address's verification email in the local inbox using the same browser. The PKCE callback exchanges the code for a session and opens the account page or an approved pending workflow. The account page supports logout. Password recovery uses the same local inbox. Local mail is captured for testing; external mailbox delivery requires a separate SMTP configuration and verification.
 
+From **Sign In**, select **Forgot password?** and request a reset link. Open the link from Mailpit in the browser that requested it. Enter and confirm the new password, then sign in again. The reset form authorizes only the recovery session for 15 minutes after the link is opened. An invalid or expired link requires a fresh request.
+
 On Validate, opt in to keep the draft and consent choices in your original browser tab for up to 15 minutes. If you follow an email verification link in another tab, return to the signup tab and select **Continue to your idea**. The original tab restores the draft. Creating the project, discarding the draft or letting it expire clears the saved copy.
 
 `auth:up` starts the pinned CLI with `supabase/auth-local/supabase/config.toml`, restricts published ports, applies checksum-tracked migrations and saves restricted runtime credentials to ignored `.local/auth-local.json`. It is safe to rerun. Keep the CLI output in the private `.local/supabase-start.log`, which can include development keys.

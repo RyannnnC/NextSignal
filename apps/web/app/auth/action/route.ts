@@ -1,15 +1,17 @@
 import { authOrigin } from '../../../lib/auth-mode';
 import { z } from 'zod';
 import { cookies } from 'next/headers';
-import { supabaseServer } from '../../../lib/supabase-server';
+import { clearSupabaseSession, supabaseServer } from '../../../lib/supabase-server';
 import { authReturn } from '../../../lib/auth-return';
+import { beginRecovery, clearRecovery, recoverySessionId } from '../../../lib/auth-recovery';
 
 const Input = z.object({
   action: z.enum(['sign-in', 'sign-up', 'sign-out', 'forgot-password', 'reset-password']),
   email: z.email().max(320).optional(), password: z.string().min(1).max(128).optional(),
+  confirmation: z.string().max(128).optional(),
   next: z.string().max(200).optional(),
 }).strict();
-/** 受同源保护的认证入口，凭据只转交本地 Supabase Auth。 */
+/** 受同源保护的认证入口，凭据只转交所选环境的 Supabase Auth。 */
 export async function POST(request: Request) {
   const headers = { 'Cache-Control': 'no-store' };
   const origin = authOrigin();
@@ -33,18 +35,35 @@ export async function POST(request: Request) {
     const client = await supabaseServer();
     if (input.action === 'sign-out') {
       const { error } = await client.auth.signOut();
+      if (!error) await clearRecovery();
       return Response.json({ ok: !error }, { status: error ? 503 : 200, headers });
     }
     if (input.action === 'forgot-password') {
       const email = z.email().parse(input.email);
-      await client.auth.resetPasswordForEmail(email, { redirectTo: origin + '/auth/callback?flow=recovery' });
+      await beginRecovery(input.next);
+      // Keep the response uniform for known, unknown and throttled addresses.
+      await client.auth.resetPasswordForEmail(email, { redirectTo: origin + '/auth/callback' });
       return Response.json({ ok: true }, { headers });
     }
     if (input.action === 'reset-password') {
-      const { data, error } = await client.auth.getUser();
-      if (error || !data.user?.email_confirmed_at) return Response.json({ error: 'unauthorized' }, { status: 401, headers });
-      const { error: updateError } = await client.auth.updateUser({ password: z.string().min(12).parse(input.password) });
-      return Response.json({ ok: !updateError }, { status: updateError ? 400 : 200, headers });
+      const recoveryId = await recoverySessionId();
+      const claims = recoveryId ? (await client.auth.getClaims()).data?.claims : undefined;
+      if (!claims || claims.session_id !== recoveryId) return Response.json({ error: 'recovery_required' }, { status: 401, headers });
+      const { data } = await client.auth.getUser();
+      if (data.user?.id !== claims.sub || !data.user.email_confirmed_at) return Response.json({ error: 'recovery_required' }, { status: 401, headers });
+      const password = z.string().min(12).parse(input.password);
+      if (input.confirmation !== password) return Response.json({ error: 'password_mismatch' }, { status: 422, headers });
+      const { error } = await client.auth.updateUser({ password });
+      if (error) {
+        let status = 503;
+        if (error.status === 401 || error.status === 403) status = 401;
+        if (error.code === 'same_password' || error.code === 'weak_password') status = 422;
+        return Response.json({ error: 'password_update_failed' }, { status, headers });
+      }
+      await clearRecovery();
+      const signedOut = await client.auth.signOut().then(({ error }) => !error, () => false);
+      if (!signedOut) await clearSupabaseSession();
+      return Response.json({ ok: true }, { headers });
     }
     const email = z.email().parse(input.email), password = z.string().min(input.action === 'sign-up' ? 12 : 1).parse(input.password);
     if (input.action === 'sign-up') {

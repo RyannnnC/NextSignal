@@ -91,7 +91,7 @@ export function AccountPage({ history }: { history: boolean }) {
           setError(false);
           try {
             if (session.email) {
-              if (!(await requestAuth({ action: 'sign-out' }))) throw new Error('Sign out failed');
+              if (!(await requestAuth({ action: 'sign-out' })).ok) throw new Error('Sign out failed');
             } else await api('session', 'DELETE');
             router.replace('/auth/sign-in'); router.refresh();
           }

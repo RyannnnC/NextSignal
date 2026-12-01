@@ -1,6 +1,6 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { randomBytes } from 'node:crypto';
-import { origin, register } from './helpers';
+import { origin, register, verificationLink } from './helpers';
 
 /** 捕获桌面英文和移动中文布局，并检查外框与页面横向溢出。 */
 async function capture(page: Page, name: string, mask: Locator[] = []) {
@@ -76,7 +76,7 @@ test('real local account and report layouts @design', async ({ page }) => {
     await page.goto('/auth/' + route);
     await expect(page).toHaveTitle(new RegExp(title, 'i'));
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(title);
-    await capture(page, route);
+    await capture(page, route === 'reset-password' ? 'reset-password-expired' : route);
   }
   const email = 'design-' + randomBytes(8).toString('hex') + '@example.test';
   await register(page, email, randomBytes(24).toString('base64url'));
@@ -142,4 +142,12 @@ test('real local account and report layouts @design', async ({ page }) => {
   } finally {
     await page.request.delete('/api/projects/' + id, { headers: origin });
   }
+
+  await page.goto('/auth/forgot-password');
+  await page.getByLabel('Email', { exact: true }).fill(email);
+  await page.getByRole('button', { name: 'Send reset link', exact: true }).click();
+  await expect(page.getByRole('status')).toContainText('check your email');
+  await page.goto(await verificationLink(email, 'recovery'));
+  await expect(page.getByLabel('Confirm new password', { exact: true })).toBeVisible();
+  await capture(page, 'reset-password');
 });
