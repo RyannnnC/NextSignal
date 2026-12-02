@@ -18,6 +18,15 @@ On 2026-11-30 a user-authorized Gmail address received the staging registration 
 
 The staging commands also accept the former `.env.supabase-dev.local` name when `.env.local` is absent. Keep both filenames ignored by Git.
 
+### Google sign-in pilot
+
+1. Create a Google Cloud OAuth **Web application** client for Staging. If its audience is **Testing**, add the approved test Google accounts. In **Authorized redirect URIs**, enter `https://<staging-project-ref>.supabase.co/auth/v1/callback`.
+2. In the Sydney Supabase project, open **Authentication → Sign In / Providers → Google**, add the client ID and secret, and enable Google. Keep the secret in Supabase. Under **URL Configuration**, allow the app callback `http://127.0.0.1:3002/auth/callback`.
+3. Add `NEXTSIGNAL_STAGING_GOOGLE_ENABLED=1` to the ignored `.env.local`, restart `npm run dev:staging`, and open `/auth/sign-in`. Google sign-in uses the existing Supabase session and workspace boundary, and requests only the provider’s default identity scopes. For rollback, remove the flag and restart the preview.
+4. With approved Google accounts, test first sign-in, repeat sign-in, cancellation, a return to `/validate`, existing verified-email identity linking, and isolation between different accounts. Supabase owns identity linking. NextSignal does not merge workspaces by email.
+
+The branded image and button font are self-hosted. The image is the official Google mark for this button, and the Google Sans subset is licensed under the SIL Open Font License. [Supabase Google setup](https://supabase.com/docs/guides/auth/social-sign-in/auth-google) · [Google button guidelines](https://developers.google.com/identity/branding-guidelines)
+
 ## First increment — read-only connection probe
 
 Set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` in the ignored `.env.local` at the repository root. Use the project's default HTTPS URL from the development dashboard. Run `npm run supabase:preflight` from the root. The command checks the key against the hosted Auth settings endpoint without signing in. The browser and local fixture runtime do not read this file.

@@ -28,7 +28,11 @@ if (staging) {
   const url = `https://${config.NEXTSIGNAL_SUPABASE_DEV_PROJECT_REF}.supabase.co`;
   const key = config.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
   if (!/^https:\/\/[a-z0-9]{20}\.supabase\.co$/.test(url) || config.NEXT_PUBLIC_SUPABASE_URL?.replace(/\/$/, '') !== url || !key?.startsWith('sb_publishable_')) throw new Error('Invalid staging Auth configuration.');
-  stagingAuth = { NEXTSIGNAL_STAGING_AUTH_URL: url, NEXTSIGNAL_STAGING_AUTH_KEY: key };
+  stagingAuth = {
+    NEXTSIGNAL_STAGING_AUTH_URL: url,
+    NEXTSIGNAL_STAGING_AUTH_KEY: key,
+    NEXTSIGNAL_STAGING_GOOGLE_ENABLED: process.env.NEXTSIGNAL_STAGING_GOOGLE_ENABLED ?? config.NEXTSIGNAL_STAGING_GOOGLE_ENABLED ?? '',
+  };
 } else {
   const os = await docker(['info', '--format', '{{.OSType}}'], root).catch(() => '');
   if (os.trim() !== 'linux') throw new Error('Start Docker Desktop with its Linux engine and confirm docker info succeeds.');

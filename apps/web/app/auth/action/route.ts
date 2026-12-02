@@ -4,9 +4,10 @@ import { cookies } from 'next/headers';
 import { clearSupabaseSession, supabaseServer } from '../../../lib/supabase-server';
 import { authReturn } from '../../../lib/auth-return';
 import { beginRecovery, clearRecovery, recoverySessionId } from '../../../lib/auth-recovery';
+import { googleAuthorizationUrl, googleProviderReady, googleReturnCookie, googleReturnOptions, googleSignInEnabled } from '../../../lib/google-auth';
 
 const Input = z.object({
-  action: z.enum(['sign-in', 'sign-up', 'sign-out', 'forgot-password', 'reset-password']),
+  action: z.enum(['sign-in', 'sign-up', 'sign-out', 'forgot-password', 'reset-password', 'sign-in-google']),
   email: z.email().max(320).optional(), password: z.string().min(1).max(128).optional(),
   confirmation: z.string().max(128).optional(),
   next: z.string().max(200).optional(),
@@ -32,6 +33,22 @@ export async function POST(request: Request) {
     }
     const text = Buffer.concat(chunks).toString('utf8');
     const input = Input.parse(JSON.parse(text));
+    if (input.action === 'sign-in-google') {
+      if (!googleSignInEnabled()) return Response.json({ error: 'unavailable' }, { status: 404, headers });
+      const authUrl = process.env.NEXTSIGNAL_STAGING_AUTH_URL!;
+      const key = process.env.NEXTSIGNAL_STAGING_AUTH_KEY!;
+      const unavailable = () => Response.json({ error: 'google_unavailable' }, { status: 503, headers });
+      if (!(await googleProviderReady(authUrl, key))) return unavailable();
+      const client = await supabaseServer();
+      const callback = `${origin}/auth/callback`;
+      const { data, error } = await client.auth.signInWithOAuth({
+        provider: 'google', options: { redirectTo: callback, skipBrowserRedirect: true },
+      });
+      const url = !error && data.url ? googleAuthorizationUrl(data.url, authUrl, callback) : undefined;
+      if (!url) return unavailable();
+      (await cookies()).set(googleReturnCookie, authReturn(input.next), { ...googleReturnOptions, maxAge: 900 });
+      return Response.json({ url }, { headers });
+    }
     const client = await supabaseServer();
     if (input.action === 'sign-out') {
       const { error } = await client.auth.signOut();
@@ -40,6 +57,7 @@ export async function POST(request: Request) {
     }
     if (input.action === 'forgot-password') {
       const email = z.email().parse(input.email);
+      await clearGoogleReturn();
       await beginRecovery(input.next);
       // Keep the response uniform for known, unknown and throttled addresses.
       await client.auth.resetPasswordForEmail(email, { redirectTo: origin + '/auth/callback' });
@@ -67,6 +85,7 @@ export async function POST(request: Request) {
     }
     const email = z.email().parse(input.email), password = z.string().min(input.action === 'sign-up' ? 12 : 1).parse(input.password);
     if (input.action === 'sign-up') {
+      await clearGoogleReturn();
       (await cookies()).set('nextsignal-auth-return', authReturn(input.next), { httpOnly: true, sameSite: 'lax', path: '/auth', maxAge: 900 });
       const { error } = await client.auth.signUp({ email, password, options: { emailRedirectTo: origin + '/auth/callback' } });
       // Registration responses do not reveal whether an address already exists.
@@ -75,4 +94,9 @@ export async function POST(request: Request) {
     const { error } = await client.auth.signInWithPassword({ email, password });
     return Response.json({ ok: !error }, { status: error ? 400 : 200, headers });
   } catch { return Response.json({ error: 'auth_failed' }, { status: 400, headers }); }
+}
+
+async function clearGoogleReturn() {
+  const jar = await cookies();
+  if (jar.has(googleReturnCookie)) jar.set(googleReturnCookie, '', { ...googleReturnOptions, maxAge: 0 });
 }

@@ -9,6 +9,7 @@ export function useAuthFormReady() {
 }
 
 type AuthAction =
+  | { action: 'sign-in-google'; next: string }
   | { action: 'sign-in' | 'sign-up'; email: FormDataEntryValue | null; password: FormDataEntryValue | null; next: string }
   | { action: 'forgot-password'; email: FormDataEntryValue | null; next: string }
   | { action: 'reset-password'; password: FormDataEntryValue | null; confirmation: FormDataEntryValue | null }

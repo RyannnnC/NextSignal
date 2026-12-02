@@ -2,6 +2,8 @@
 
 import { useState, type FormEvent } from 'react';
 import Link from 'next/link';
+import Image from 'next/image';
+import { z } from 'zod';
 import { ArrowRightOutlined } from '@ant-design/icons';
 import { requestAuth, useAuthFormReady } from '../../lib/client-api';
 import { useLanguage } from './site-shell';
@@ -9,17 +11,21 @@ import { AuthPanel } from './auth-panel';
 import styles from './auth-panel.module.css';
 
 /** 通过服务端认证入口提交注册或登录，浏览器不保存访问令牌。 */
-export function AuthForm({ signup = false, sent = false, returnTo = '/account', verificationError = false }: {
+export function AuthForm({ signup = false, sent = false, returnTo = '/account', verificationError = false,
+  showGoogle = false, googleEnabled = false, googleCallbackError = false }: {
   signup?: boolean; sent?: boolean; returnTo?: string; verificationError?: boolean;
+  showGoogle?: boolean; googleEnabled?: boolean; googleCallbackError?: boolean;
 }) {
   const { t } = useLanguage();
   const ready = useAuthFormReady();
   const [busy, setBusy] = useState(false);
+  const [googleBusy, setGoogleBusy] = useState(false);
+  const [googleError, setGoogleError] = useState(googleCallbackError ? 'Google sign-in didn’t finish. Try again or use your email.' : '');
   const [error, setError] = useState(verificationError ? 'The verification link is invalid or expired. Sign in or register to try again.' : '');
   const next = `?next=${encodeURIComponent(returnTo)}`;
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (busy) return;
+    if (busy || googleBusy) return;
     const data = new FormData(event.currentTarget);
     setBusy(true); setError('');
     try {
@@ -34,6 +40,23 @@ export function AuthForm({ signup = false, sent = false, returnTo = '/account', 
     } catch { setError('Unable to connect. Please try again.'); }
     setBusy(false);
   }
+
+  async function signInWithGoogle() {
+    if (busy || googleBusy) return;
+    setGoogleBusy(true);
+    setGoogleError('');
+    try {
+      const response = await requestAuth({ action: 'sign-in-google', next: returnTo });
+      if (response.ok) {
+        const { url } = z.object({ url: z.url({ protocol: /^https$/ }) }).parse(await response.json());
+        window.location.assign(url);
+        return;
+      }
+    } catch { /* Offer email sign-in if the Google request fails. */ }
+    setGoogleError('Google sign-in is unavailable right now. Try again or use your email.');
+    setGoogleBusy(false);
+  }
+
   return <AuthPanel
     title={t(sent ? 'Check your email' : signup ? 'Create your account' : 'Sign In')}
     description={sent ? undefined : t('Use your email to access your private projects and reports.')}
@@ -41,6 +64,17 @@ export function AuthForm({ signup = false, sent = false, returnTo = '/account', 
       {t(signup ? 'Already have an account? Sign in' : 'Create an account')}
     </Link>}
   >
+    {showGoogle && <div className={styles.social}>
+      <button type="button" className={styles.googleButton} disabled={!googleEnabled || !ready || busy || googleBusy}
+        aria-describedby={googleEnabled ? undefined : 'google-availability'} onClick={signInWithGoogle}>
+        <Image src="/google-sign-in.png" width={18} height={18} alt="" unoptimized />
+        {t('Continue with Google')}
+      </button>
+      {!googleEnabled && <p className={styles.socialStatus} id="google-availability">{t('Google sign-in is not enabled in this preview yet.')}</p>}
+      {googleBusy && <p className={styles.socialStatus} role="status">{t('Opening Google…')}</p>}
+      {googleError && <p className={`error-banner ${styles.notice}`} role="alert">{t(googleError)}</p>}
+      <div className={styles.separator} aria-hidden="true">{t('or')}</div>
+    </div>}
     {sent ? <>
       <div className={`status-banner ${styles.notice}`} role="status">
         <p>{t('Check your email for a verification link. If this address can register, a message will arrive.')}</p>
@@ -61,7 +95,8 @@ export function AuthForm({ signup = false, sent = false, returnTo = '/account', 
           : <Link className="text-action" href={`/auth/forgot-password${next}`}>{t('Forgot password?')}</Link>}
       </div>
       {error && <p className={`error-banner ${styles.notice}`} role="alert">{t(error)}</p>}
-      <button className={styles.action} disabled={!ready || busy}>
+      {!showGoogle && googleError && <p className={`error-banner ${styles.notice}`} role="alert">{t(googleError)}</p>}
+      <button className={styles.action} disabled={!ready || busy || googleBusy}>
         <span role={busy ? 'status' : undefined}>{t(busy ? signup ? 'Sending verification email…' : 'Signing in…' : signup ? 'Create account' : 'Sign In')}</span>
         <ArrowRightOutlined aria-hidden="true" />
       </button>
