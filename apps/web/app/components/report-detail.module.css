@@ -1,14 +1,12 @@
 .layout { max-width: 1216px; margin-inline: auto; padding-block: 24px 52px; }
 .back { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; font-size: 14px; font-weight: 700; text-decoration: none; }
-.back:hover, .evidenceHeading a:hover { text-decoration: underline; }
+.back:hover { text-decoration: underline; }
 .reportHeader { padding: 10px 0 24px; border: 0; border-bottom: 1px solid var(--ns-border); border-radius: 0; background: none; }
 .layout h1 { font-size: clamp(34px, 4vw, 48px); line-height: 1.1; letter-spacing: -.04em; margin: 8px 0 12px; max-width: 32ch; }
 .status, .meta { display: flex; flex-wrap: wrap; gap: 6px 12px; }
-.status span { display: inline-flex; align-items: center; gap: 6px; padding: 3px 8px; border-radius: 4px; background: var(--ns-surface-muted); font-size: 12px; font-weight: 700; }
-.status span:first-child { background: var(--ns-brand-mint); color: var(--ns-brand-ink); }
 .meta { margin: 0; padding: 0; list-style: none; color: var(--ns-text-secondary); font-size: 13px; }
 .meta li { display: inline-flex; align-items: center; gap: 6px; }
-.updateNotice { display: flex; align-items: baseline; gap: 8px; margin: 12px 0 0; padding: 10px 12px; border-radius: var(--ns-radius-input); background: var(--ns-info-bg); color: var(--ns-info); font-size: 14px; }
+.updateNotice { margin-block-start: 12px; }
 .versionHistory { max-width: 440px; margin: 12px 0 0; border: 1px solid var(--ns-border); border-radius: var(--ns-radius-input); background: var(--ns-canvas); font-size: 14px; }
 .versionHistory summary { display: flex; align-items: center; gap: 8px; padding-inline: 12px; font-weight: 700; }
 .versionHistory summary :global(.anticon:last-child) { margin-inline-start: auto; }
@@ -27,20 +25,28 @@
 .grid nav a[aria-current=location] { background: var(--ns-brand-mint); font-weight: 700; }
 .content { min-width: 0; }
 .recommendation { margin: 0 0 18px; padding: 22px 26px; border-color: var(--ns-border-strong); border-radius: var(--ns-radius-card-large); background: var(--ns-canvas); }
-.recommendation h2 { display: flex; align-items: center; gap: 7px; margin: 0 0 8px; color: var(--ns-primary); font-size: 14px; font-weight: 700; }
-.recommendationTitle { max-width: 29ch; margin: 0 0 8px; font-size: 34px; font-weight: 650; line-height: 1.1; letter-spacing: -.035em; overflow-wrap: anywhere; }
+.decisionLead { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: 16px; }
+.recommendation h2 { margin: 0 0 10px; max-width: 35ch; font-size: clamp(24px, 3vw, 36px); line-height: 1.18; letter-spacing: -.03em; }
 .recommendationWhy { margin: 0; max-width: 62ch; color: var(--ns-text-secondary); font-size: 15px; }
-.actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
-.actions :global(.button) { width: auto; margin: 0; min-height: 48px; font-size: 14px; font-weight: 700; gap: 8px; padding-inline: 17px; }
-.actions :global(.secondary:active) { background: var(--ns-brand-mint); }
+.nextExperiment { margin: 8px 0 0; font-size: 14px; }
+.readiness { display: grid; justify-items: center; gap: 4px; margin: 0; color: var(--ns-text-secondary); font-size: 13px; text-align: center; }
+.readiness :global(.ant-progress-text) { font-weight: 700; color: var(--ns-brand-ink); font-variant-numeric: tabular-nums; }
+.scoreDetails { margin: 8px 0 0; font-size: 14px; }
+.scoreDetails summary { color: var(--ns-primary-hover); }
+.scoreDetails p, .scoreDetails ul { margin: 0 0 8px; }
+.scoreDetails li strong { font-variant-numeric: tabular-nums; }
+.decisionFacts { display: grid; gap: 0; margin-top: 4px; }
+.fact { display: grid; grid-template-columns: minmax(140px, .26fr) minmax(0, 1fr); gap: 8px 18px; padding-block: 12px; border-top: 1px solid var(--ns-border); }
+.fact:last-child { padding-bottom: 0; }
+.fact h3, .fact p { margin: 0; font-size: 15px; overflow-wrap: anywhere; }
+.customerGroups { display: grid; gap: 8px; list-style: none; padding: 0; margin: 0; }
+.customerGroups li { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; overflow-wrap: anywhere; }
+.customerTags { display: inline-flex; flex-wrap: wrap; gap: 4px; }
+.budgetBar { max-width: 530px; margin-top: 4px; }
+.budgetScale { display: flex; justify-content: space-between; gap: 4px; max-width: 530px; color: var(--ns-text-secondary); font-size: 12px; font-variant-numeric: tabular-nums; }
+.actions { gap: 8px; margin-top: 16px; }
 .actions :global(svg) { transition: translate 160ms ease-out; }
 .actions a:first-child:hover :global(svg) { translate: 0 2px; }
-.evidence { margin: 0 0 20px; padding: 0; border: 0; border-radius: 0; background: none; }
-.evidenceHeading { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 6px; }
-.evidenceHeading h2 { margin: 0; font-size: 22px; letter-spacing: -.025em; }
-.evidenceHeading a { display: inline-flex; align-items: center; flex: none; gap: 6px; min-height: 44px; font-size: 14px; font-weight: 700; text-decoration: none; }
-.evidenceRows { background: var(--ns-canvas); border: 1px solid var(--ns-border); border-radius: var(--ns-radius-card); padding-inline: 14px; }
-.number { font-family: var(--ns-font-mono); font-variant-numeric: tabular-nums; }
 .overview { margin-top: 0; overflow-wrap: anywhere; }
 .overview dd { margin-inline-start: 0; }
 @media (prefers-reduced-motion: reduce) {
@@ -62,13 +68,10 @@
   .reportHeader { padding-block: 5px 10px; }
   .meta { gap: 3px 10px; font-size: 12px; }
   .recommendation { margin-bottom: 8px; padding: 12px; }
-  .recommendationTitle { font-size: 25px; }
+  .decisionLead { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .readiness { justify-self: start; grid-auto-flow: column; align-items: center; gap: 10px; }
+  .fact { grid-template-columns: minmax(0, 1fr); gap: 4px; }
   .recommendationWhy { font-size: 14px; line-height: 1.45; }
   .actions { margin-top: 10px; gap: 6px; }
-  .actions :global(.button) { min-height: 44px; font-size: 13px; padding-inline: 11px; gap: 6px; }
-  .evidenceHeading { margin-bottom: 3px; }
-  .evidenceHeading h2 { font-size: 19px; }
-  .evidenceHeading a { font-size: 13px; }
-  .evidenceRows { padding-inline: 9px; }
 }
 .researchFocus { white-space: pre-wrap; overflow-wrap: anywhere; }

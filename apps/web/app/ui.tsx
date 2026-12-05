@@ -1,13 +1,16 @@
 'use client';
 
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { AppButton } from './components/app-button';
+import { useEffect, useRef, useState, type ComponentRef, type FormEvent } from 'react';
 import { z } from 'zod';
 import { CreateProject, FIXTURE_NOTICE, Id, LOCAL_AUTH_NOTICE, LOCAL_OPPORTUNITY_EXAMPLE, LocalOpportunityInput, STAGING_AUTH_NOTICE, SYDNEY_REFERENCE_IDEA, SydneyAreaId } from '@nextsignal/contracts';
-import { ArrowRightOutlined, BulbOutlined, LockOutlined } from '@ant-design/icons';
+import { ArrowRightOutlined, BulbOutlined, LockOutlined, QuestionCircleOutlined } from '@ant-design/icons';
+import { Checkbox, Input, Tooltip } from 'antd';
 import { useRouter } from 'next/navigation';
 import { useLanguage } from './components/site-shell';
 import { api, ClientApiError } from '../lib/client-api';
 import { LocalOpportunityFields } from './components/local-opportunity-fields';
+import { LoadingState, UiAlert } from './components/ui-feedback';
 import styles from './idea-entry.module.css';
 
 const IdResponse = z.object({ id: Id }).strict();
@@ -22,11 +25,29 @@ const Draft = z.object({
 const SubmittedDraft = z.object({ expires: z.number(), input: CreateProject });
 const draftKey = 'nextsignal-fixture-draft';
 const draftLifetime = 15 * 60_000;
+
+/** 让输入框和可用键盘、触屏打开的提示共用同一条说明。 */
+function OptionalFieldLabel({ id, label, help, helpLabel }: {
+  id: string; label: string; help: string; helpLabel: string;
+}) {
+  const [open, setOpen] = useState(false);
+  return <div className={styles.fieldLabel}>
+    <label htmlFor={id}>{label}</label>
+    <span id={`${id}-help`} hidden>{help}</span>
+    <Tooltip title={help} trigger={['hover', 'focus', 'click']} open={open} onOpenChange={setOpen}>
+      <AppButton appearance="icon" className={styles.fieldHelp} aria-label={helpLabel}
+        onClick={() => setOpen(true)} onKeyDown={event => { if (event.key === 'Escape') setOpen(false); }}>
+        <QuestionCircleOutlined aria-hidden="true" />
+      </AppButton>
+    </Tooltip>
+  </div>;
+}
+
 /** 渲染创意表单；只有用户同意时才在当前标签页临时保留待提交资料。 */
 export function IdeaEntry() {
   const { t, realAuth, hostedPreview } = useLanguage();
   const router = useRouter();
-  const ideaInput = useRef<HTMLTextAreaElement>(null);
+  const ideaInput = useRef<ComponentRef<typeof Input.TextArea>>(null);
   const submission = useRef<{ fields: string; key: string }>(null);
   const [idea, setIdea] = useState('');
   const [consent, setConsent] = useState(false);
@@ -142,29 +163,46 @@ export function IdeaEntry() {
   return <div className={styles.workspace}>
     <header className={styles.heading}>
       <h1>{t('Validate My Idea')}</h1>
-      <p>{t('Describe your idea to see what you could test first.')}</p>
     </header>
     <aside className={styles.guide} aria-labelledby="idea-guide">
       <BulbOutlined aria-hidden="true" className={styles.bulb} />
-      <h2 id="idea-guide">{t('Start with a problem')}</h2>
-      <p>{t('Think of a specific person, what gets in their way and how you would help.')}</p>
+      <h2 id="idea-guide">{t('Idea example')}</h2>
       <blockquote>{t('I want to offer same-day laptop repairs to Sydney students who need their computers for class.')}</blockquote>
-      <button type="button" className="secondary" disabled={!ready || busy} onClick={() => loadExample(false)}>{t('Load example')} <ArrowRightOutlined aria-hidden="true" /></button>
-      <button type="button" className={styles.textButton} disabled={!ready || busy} onClick={() => loadExample(true)}>{t('Load three-area comparison example')}</button>
+      <AppButton icon={<ArrowRightOutlined aria-hidden="true" />} iconPlacement="end" disabled={!ready || busy} onClick={() => loadExample(false)}>{t('Load example')}</AppButton>
+      <div><AppButton appearance="text" disabled={!ready || busy} onClick={() => loadExample(true)}>{t('Load three-area comparison example')}</AppButton></div>
     </aside>
     <section className={styles.panel} aria-label={t('Describe')}>
       <p className={styles.privacy}><LockOutlined aria-hidden="true" /> {t(hostedPreview ? 'Private hosted test preview. Use a test idea.' : 'Private local preview. Use a test idea.')}</p>
-      {error && <p className="error-banner" role="alert">{t(error)}</p>}
-      {ready && <form onSubmit={create} aria-busy={busy}>
+      {error && <UiAlert type="error" title={t(error)} />}
+      {ready ? <form onSubmit={create} aria-busy={busy}>
         <label className={styles.ideaLabel} htmlFor="idea">{t('Test business idea')}</label>
-        <textarea ref={ideaInput} id="idea" name="idea" minLength={10} maxLength={3000} required value={idea} onChange={event => setIdea(event.target.value)} placeholder={t('What would you offer, and what problem would it solve?')} />
+        <Input.TextArea ref={ideaInput} id="idea" name="idea" rows={4} minLength={10} maxLength={3000} required value={idea} onChange={event => setIdea(event.target.value)} placeholder={t('What would you offer, and what problem would it solve?')} />
         <fieldset className={styles.context}>
-          <legend>{t('Shape your research')} <span>{t('Optional')}</span></legend>
-          <label htmlFor="target-customer">{t('Target customers')}</label>
-          <input id="target-customer" maxLength={500} value={targetCustomer} onChange={e => setTargetCustomer(e.target.value)} placeholder={t('Who would you like to help?')} />
-          <div className={styles.contextRow}>
-            <div><label htmlFor="target-region">{t('Target region')}</label><input id="target-region" maxLength={300} value={targetRegion} onChange={e => setTargetRegion(e.target.value)} placeholder={t('e.g. Sydney or Australia-wide')} /></div>
-            <div><label htmlFor="project-budget">{t('Project budget (AUD)')}</label><input id="project-budget" type="number" min="0" max={Number.MAX_SAFE_INTEGER} step="0.01" value={budgetAud} onChange={e => { setBudgetAud(e.target.value); if (opportunity) setOpportunity({ ...opportunity, budgetAud: e.target.value === '' ? undefined : Number(e.target.value) }); }} placeholder={t('Not decided yet')} /></div>
+          <legend>{t('Optional details')}</legend>
+          <div className={styles.contextFields}>
+            <div>
+              <OptionalFieldLabel id="target-customer" label={t('Target customers')} helpLabel={t('Help with target customers')}
+                help={t('Leave blank to keep your audience open. The Sydney example uses its sample audience.')} />
+              <Input size="large" id="target-customer" aria-describedby="target-customer-help" maxLength={500}
+                value={targetCustomer} onChange={event => setTargetCustomer(event.target.value)} placeholder={t('e.g. University students')} />
+            </div>
+            <div>
+              <OptionalFieldLabel id="target-region" label={t('Target region')} helpLabel={t('Help with target region')}
+                help={t('Leave blank for an Australia-wide scope. Sydney examples keep their local scope.')} />
+              <Input size="large" id="target-region" aria-describedby="target-region-help" maxLength={300}
+                value={targetRegion} onChange={event => setTargetRegion(event.target.value)} placeholder={t('e.g. Greater Sydney')} />
+            </div>
+            <div>
+              <OptionalFieldLabel id="project-budget" label={t('Project budget (AUD)')} helpLabel={t('Help with project budget')}
+                help={t('If you leave this blank, the report suggests how to estimate the cost of a small trial.')} />
+              <Input size="large" id="project-budget" aria-describedby="project-budget-help" type="number" min="0"
+                max={Number.MAX_SAFE_INTEGER} step="0.01" value={budgetAud} placeholder={t('Not decided yet')}
+                onChange={event => {
+                  const value = event.target.value;
+                  setBudgetAud(value);
+                  if (opportunity) setOpportunity({ ...opportunity, budgetAud: value === '' ? undefined : Number(value) });
+                }} />
+            </div>
           </div>
         </fieldset>
         {opportunity && <fieldset className={styles.comparison}>
@@ -173,7 +211,7 @@ export function IdeaEntry() {
             setOpportunity(value);
             setBudgetAud(value.budgetAud === undefined ? '' : String(value.budgetAud));
           }} prefix="draft" />
-          <button type="button" className="secondary" onClick={() => setOpportunity(null)}>{t('Remove Sydney comparison')}</button>
+          <AppButton onClick={() => setOpportunity(null)}>{t('Remove Sydney comparison')}</AppButton>
         </fieldset>}
         <div className={styles.consent}>
           <details className={styles.notice}>
@@ -181,17 +219,18 @@ export function IdeaEntry() {
             <p id="processing-notice">{t(hostedPreview ? STAGING_AUTH_NOTICE : realAuth ? LOCAL_AUTH_NOTICE : FIXTURE_NOTICE)}</p>
             <p>{t('Market: Australia. The preview does not measure local demand.')}</p>
           </details>
-          <label className="checkbox-label"><input type="checkbox" name="consent" required checked={consent} onChange={event => setConsent(event.target.checked)} /> {t(hostedPreview ? 'I understand the hosted test processing notice.' : 'I understand the local processing notice.')}</label>
+          <Checkbox className="checkbox-label" name="consent" required checked={consent} onChange={event => setConsent(event.target.checked)}>{t(hostedPreview ? 'I understand the hosted test processing notice.' : 'I understand the local processing notice.')}</Checkbox>
         </div>
         <div className={styles.actions}>
-          <button disabled={busy || opportunity?.areaIds.length === 0}>{t(busy ? 'Creating project…' : 'Create project and review idea')} <ArrowRightOutlined aria-hidden="true" /></button>
-          {expires && <button type="button" className="secondary" onClick={discard} disabled={busy}>{t('Discard draft')}</button>}
+          <AppButton htmlType="submit" appearance="primary" loading={busy} disabled={busy || opportunity?.areaIds.length === 0}
+            icon={<ArrowRightOutlined aria-hidden="true" />} iconPlacement="end">{t(busy ? 'Creating project…' : 'Create project and review idea')}</AppButton>
+          {expires && <AppButton onClick={discard} disabled={busy}>{t('Discard draft')}</AppButton>}
         </div>
         <details className={styles.draft}>
           <summary>{t('Need to pause?')}</summary>
-          <label className="checkbox-label"><input type="checkbox" name="saveDraft" checked={Boolean(expires)} onChange={event => setExpires(event.target.checked ? Date.now() + draftLifetime : undefined)} /> {t('Keep this draft in this tab for 15 minutes.')}</label>
+          <Checkbox className="checkbox-label" name="saveDraft" checked={Boolean(expires)} onChange={event => setExpires(event.target.checked ? Date.now() + draftLifetime : undefined)}>{t('Keep this draft in this tab for 15 minutes.')}</Checkbox>
         </details>
-      </form>}
+      </form> : <LoadingState label={t('Loading project…')} />}
     </section>
   </div>;
 }

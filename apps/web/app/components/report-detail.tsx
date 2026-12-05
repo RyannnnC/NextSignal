@@ -1,8 +1,10 @@
 'use client';
 
+import { AppButton } from './app-button';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { ArrowLeftOutlined, CalendarOutlined, DownOutlined, EnvironmentOutlined, FileTextOutlined, FolderOpenOutlined, HistoryOutlined, InfoCircleOutlined, LockOutlined, ProfileOutlined, UnorderedListOutlined } from '@ant-design/icons';
+import { Tag } from 'antd';
+import { ArrowLeftOutlined, CalendarOutlined, DownOutlined, FileTextOutlined, FolderOpenOutlined, HistoryOutlined, InfoCircleOutlined, LockOutlined, ProfileOutlined, UnorderedListOutlined } from '@ant-design/icons';
 import { Id, isSydneyReferenceIdea } from '@nextsignal/contracts';
 import { api, ClientApiError } from '../../lib/client-api';
 import { currentReportPath, presentReport, reportPath } from '../../lib/report-presentation';
@@ -10,6 +12,7 @@ import { publicExample } from '../../lib/public-example';
 import { ReportView } from '../report-view';
 import { ReportSummary } from './report-summary';
 import { useLanguage } from './site-shell';
+import { LoadingState, UiAlert } from './ui-feedback';
 import styles from './report-detail.module.css';
 
 type Presentation = NonNullable<ReturnType<typeof presentReport>>;
@@ -66,36 +69,43 @@ export function ReportDetail({projectId,reportId}: {projectId: string;reportId: 
   </Link>;
   if (state !== 'ready' || !view || view.report.projectId !== projectId || (!followsCurrent && view.report.id !== reportId)) {
     return <div className={styles.layout}>{back}<h1>{t('Private preview report')}</h1>
-      {state === 'loading' && <p role="status">{t('Loading report…')}</p>}
+      {state === 'loading' && <LoadingState label={t('Loading report…')} />}
       {state === 'signin' && <section><h2>{t('Sign in to view this report')}</h2><p>{t('Reports are only available to their local account.')}</p>
-        <Link className="button" href={`/auth/sign-in?next=${encodeURIComponent(followsCurrent ? currentReportPath(projectId) : reportPath(projectId,reportId))}`}>{t(realAuth ? 'Sign In' : 'Sign in locally')}</Link>
+        <AppButton appearance="primary" href={`/auth/sign-in?next=${encodeURIComponent(followsCurrent ? currentReportPath(projectId) : reportPath(projectId,reportId))}`}>{t(realAuth ? 'Sign In' : 'Sign in locally')}</AppButton>
       </section>}
-      {state === 'missing' && <p role="alert" className="empty">{t('Report unavailable. It may have been deleted or belong to another account.')}</p>}
-      {state === 'error' && <div role="alert"><p>{t('Could not load the report. Check the local worker and try again.')}</p><button onClick={() => setRetry(value => value + 1)}>{t('Try again')}</button></div>}
+      {state === 'missing' && <UiAlert type="error" title={t('Report unavailable. It may have been deleted or belong to another account.')} />}
+      {state === 'error' && <div className="flow-content">
+        <UiAlert type="error" title={t('Could not load the report. Check the local worker and try again.')} />
+        <div><AppButton onClick={() => setRetry(value => value + 1)}>{t('Try again')}</AppButton></div>
+      </div>}
     </div>;
   }
 
   const { report, profile, index, versions, updating } = view;
+  const savedProfile = profile ?? report.referenceProfile;
   const latest = versions.at(-1)?.id === report.id;
   const summary = Array.from((profile ?? report.referenceProfile)?.summary.replace(/\s+/g, ' ') ?? '');
   const title = summary.length > 92 ? summary.slice(0, 92).join('').trimEnd() + '…' : summary.join('');
   const date = new Intl.DateTimeFormat(locale === 'en' ? 'en-AU' : 'zh-CN', { dateStyle: 'medium' });
-  const geography = profile?.targetRegion || report.referenceProfile?.targetRegion || [report.geography.state, t('Australia')].filter(Boolean).join(', ');
 
   return <div className={styles.layout}>
     {back}
     <header className={styles.reportHeader}>
-      <div className={styles.status}><span><LockOutlined aria-hidden="true" />{t('Private preview report')}</span>
-        <span>{t('Includes simulated content')}</span></div>
+      <div className={styles.status}><Tag icon={<LockOutlined aria-hidden="true" />}>{t('Private preview report')}</Tag>
+        <Tag color="warning">{t('Includes simulated content')}</Tag>
+        {report.localOpportunity && <Tag>{t('Local Opportunity Brief')}</Tag>}
+        {report.evidence.some(item => item.provider === 'abs' && item.classification === 'VERIFIED_SOURCE') &&
+          <Tag>{t('Development report with ABS data')}</Tag>}
+        {!report.localOpportunity && report.evidence.some(item => item.sourceRef === 'apple:store:sydney') &&
+          <Tag>{t('Sydney computer repair reference report')}</Tag>}</div>
       <h1>{t(report.referenceProfile && isSydneyReferenceIdea(title) ? publicExample.title : title || report.title)}</h1>
       <ul className={styles.meta}>
-        <li><EnvironmentOutlined aria-hidden="true" />{geography}</li>
         <li><HistoryOutlined aria-hidden="true" />{t('Report version')} {index + 1}</li>
         <li><CalendarOutlined aria-hidden="true" /><time dateTime={report.createdAt}>{date.format(new Date(report.createdAt))}</time></li>
         <li><InfoCircleOutlined aria-hidden="true" />{t('Not human reviewed')}</li>
       </ul>
-      {updating && followsCurrent && <p className={styles.updateNotice} role="status"><InfoCircleOutlined aria-hidden="true" />{t('A new report is being generated. The last available version is shown below.')}</p>}
-      {!latest && <Link className="text-action" href={currentReportPath(projectId)}>{t('Open current report')}</Link>}
+      {updating && followsCurrent && <UiAlert className={styles.updateNotice ?? ''} title={t('A new report is being generated. The last available version is shown below.')} />}
+      {!latest && <AppButton appearance="text" href={currentReportPath(projectId)}>{t('Open current report')}</AppButton>}
       {versions.length > 1 && <details className={styles.versionHistory}>
         <summary><HistoryOutlined aria-hidden="true" />{t('Version history')}<DownOutlined aria-hidden="true" /></summary>
         <ul className={styles.versionList}>
@@ -117,14 +127,13 @@ export function ReportDetail({projectId,reportId}: {projectId: string;reportId: 
         <ReportSummary report={report} profile={profile} locale={locale} />
         <section className={styles.overview} aria-labelledby="overview">
           <h2 id="overview" tabIndex={-1}>{t('Business Overview')}</h2>
-          <p>{t('Saved founder statements from this report’s profile version.')}</p>
-          {profile ? <>
+          {savedProfile ? <>
             <dl>
-              <div><dt>{t('Idea summary — founder statement')}</dt><dd>{profile.summary}</dd></div>
-              <div><dt>{t('Intended customer — founder statement')}</dt><dd>{profile.customer}</dd></div>
-              <div><dt>{t('Problem to solve — founder statement')}</dt><dd>{profile.problem}</dd></div>
+              {summary.length > 92 && <div><dt>{t('Idea summary — founder statement')}</dt><dd>{savedProfile.summary}</dd></div>}
+              <div><dt>{t('Problem to solve — founder statement')}</dt><dd>{t(savedProfile.problem)}</dd></div>
+              {savedProfile.researchFocus && <div><dt>{t('Research focus and constraints')}</dt><dd className={styles.researchFocus}>{savedProfile.researchFocus}</dd></div>}
             </dl>
-            <h3>{t('Business Hypotheses')}</h3><ul>{profile.assumptions.map((value,index) => <li key={index}>{t(value)}</li>)}</ul>
+            <details><summary>{t('Business Hypotheses')}</summary><ul>{savedProfile.assumptions.map((value,index) => <li key={index}>{t(value)}</li>)}</ul></details>
           </> : <p className="empty">{t('The saved business profile is unavailable. The report snapshot is preserved below.')}</p>}
         </section>
         <ReportView report={report} index={index} locale={locale} />

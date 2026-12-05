@@ -21,19 +21,14 @@ export function ReportView({ report, index, locale }: { report: Report; index: n
     return translated === text ? text.split(/(?<=\.) /).map(sentence => translate(locale, sentence)).join(' ') : translated;
   };
   const comparison = report.localOpportunity;
-  const hasAbs = report.evidence.some(item => item.provider === 'abs');
   const numbers = new Intl.NumberFormat(locale === 'en' ? 'en-AU' : 'zh-CN');
   return <article className="report" aria-label={`${t('Fixture report')} ${index+1}`}>
-    <div className="report-header"><span className="eyebrow">{t('Fixture report')} / {String(index+1).padStart(2,'0')}</span><span className="chip warning">{t(hasAbs ? 'Development report with ABS data' : 'Synthetic fixture')}</span></div>
-    <h2>{t(report.title)}</h2>
-    {report.evidence.some(item => item.sourceRef === 'apple:store:sydney') && !comparison && <p>{t('Sydney computer repair reference report')}</p>}
-    <p className="metadata">{t('Not human reviewed')} · <time dateTime={report.createdAt}>{new Intl.DateTimeFormat(locale==='en'?'en-AU':'zh-CN',{dateStyle:'medium',timeStyle:'short'}).format(new Date(report.createdAt))}</time></p>
-    <p>{t('Target market')}: {report.referenceProfile?.targetRegion || `${t(report.geography.country)} · ${t(report.geography.granularity)}`}</p>
-    <ul className="limitations">{report.limitations.map(text=><li key={text}>{t(text)}</li>)}</ul>
+    <span id="evidence-preview" />
+    <h2 id="report-evidence" tabIndex={-1}>{t('Evidence and gaps')}</h2>
+    <details><summary>{t('Report limitations')}</summary>
+      <ul className="limitations">{report.limitations.map(text=><li key={text}>{t(text)}</li>)}</ul>
+    </details>
     {comparison && <>
-      <h3>{t('Business constraints')}</h3>
-      <p>{t('Business category')}: {t('Computer repair')} · {t('Startup budget (AUD, optional)')}: {comparison.input.budgetAud === undefined ? t('Not supplied') : `A$${numbers.format(comparison.input.budgetAud)}`}</p>
-      <p>{t('Setup costs and repair economics still need quotes.')}</p>
       <h3>{t('Compared locations')}</h3>
       <PopulationChart report={report} numbers={numbers} t={t} />
       {report.evidence.some(item => item.metric === 'household_income' || item.metric === 'resident_age_group') && <>
@@ -80,7 +75,7 @@ export function ReportView({ report, index, locale }: { report: Report; index: n
       <h3>{t('Opportunities and risks')}</h3>
       <p>{t('The population figures provide context. Repair demand, local alternatives and setup costs must be checked before choosing an area.')}</p>
     </>}
-    {report.findings.map(f=><div className="reality-check" key={f.id} id={`finding-${f.id}`} tabIndex={-1}><span className="eyebrow">{t('Reality Check')}</span><h3>{t(f.text)}</h3><p><span className="chip warning">{t(f.status)}</span> <small>{t(f.claimType === 'research_hypothesis' ? 'Research hypothesis' : f.claimType)}</small></p><p>{t('Test')}: {t(f.validationMethod)}</p>
+    {report.findings.map(f=><div className="reality-check" key={f.id} id={`finding-${f.id}`} tabIndex={-1}><h3>{t(f.text)}</h3><p><span className="chip warning">{t(f.status)}</span> <small>{t(f.claimType === 'research_hypothesis' ? 'Research hypothesis' : f.claimType)}</small></p><p>{t('Test')}: {t(f.validationMethod)}</p>
       <details><summary>{t('Supporting evidence')} / {t('Counter-evidence')}</summary>
         {([['Supporting evidence', f.evidenceIds], ['Counter-evidence', f.counterEvidenceIds]] as const).map(([label, ids]) => <div key={label}>
           <strong>{t(label)}</strong>
@@ -91,7 +86,7 @@ export function ReportView({ report, index, locale }: { report: Report; index: n
         </div>)}
       </details>
     </div>)}
-    <h3 id="report-evidence" tabIndex={-1}>{t('Evidence')}</h3>{report.evidence.length===0&&<p className="empty">{t('Not enough data. No provider evidence returned.')}</p>}
+    <h3>{t('Sources')}</h3>{report.evidence.length===0&&<p className="empty">{t('Not enough data. No provider evidence returned.')}</p>}
     {report.evidence.map(e=><details className="evidence" key={e.id}><summary id={`evidence-${e.id}`}>{t(e.metric)}: {e.classification ? t(e.classification) : e.value===null?t('Not enough data'):`${typeof e.value==='string'?t(e.value):numbers.format(e.value)} (${t('Synthetic fixture')})`}</summary>
       {e.classification && <p>{e.value === null ? t('Not enough data') : typeof e.value === 'string' ? t(e.value) : numbers.format(e.value)}</p>}
       {e.absUnavailable && <p>{t(failureText[e.absUnavailable])}</p>}

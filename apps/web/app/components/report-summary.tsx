@@ -1,84 +1,84 @@
-import { AimOutlined, ArrowDownOutlined, ArrowRightOutlined, FolderOpenOutlined } from '@ant-design/icons';
+import { ArrowDownOutlined, FolderOpenOutlined } from '@ant-design/icons';
+import { Progress, Tag } from 'antd';
 import type { Profile, Report } from '@nextsignal/contracts';
 import { translate, type Locale } from '../../lib/i18n';
-import { EvidencePreview } from './evidence-preview';
+import { reportDecision } from '../../lib/report-presentation';
+import { AppButton } from './app-button';
 import styles from './report-detail.module.css';
 
-/** Preview only evidence saved with the selected report version. */
+/** 用该版本保存的资料和证据呈现决策摘要。 */
 export function ReportSummary({ report, profile, locale }: {
   report: Report;
   profile: Profile | null;
   locale: Locale;
 }) {
-  const t = (text: string) => {
-    const translated = translate(locale, text);
-    return translated === text ? text.split(/(?<=\.) /).map(sentence => translate(locale, sentence)).join(' ') : translated;
-  };
-  const recommendation = report.actions.reduce((first, action) => action.priority < first.priority ? action : first);
-  const finding = report.findings.find(item => item.id === recommendation.findingId);
-  const hypothesis = report.findings.find(item => item.status === 'hypothesis');
-  const observed = report.evidence.find(item => item.provider === 'abs' && item.classification === 'VERIFIED_SOURCE')
-    ?? report.evidence.find(item => item.classification === 'VERIFIED_SOURCE' && item.metric === 'market_context');
-  const simulated = report.evidence.find(item => item.synthetic && item.value !== null && !item.classification);
-  const illustrative = report.evidence.find(item => item.classification === 'HYPOTHESIS' && item.metric === 'keyword_hypothesis');
-  const sourceName = observed?.abs ? t('ABS 2021 Census') : t(observed?.citation?.name ?? '');
-  const reason = finding && finding.status !== 'hypothesis' ? finding.text : recommendation.rationale;
-  const numbers = new Intl.NumberFormat(locale === 'en' ? 'en-AU' : 'zh-CN');
-  return <>
-    <section className={styles.recommendation} aria-labelledby="decision-summary">
-      <h2 id="decision-summary" tabIndex={-1}><AimOutlined aria-hidden="true" />{t(report.referenceProfile ? 'Recommended next step' : 'Suggested experiment template')}</h2>
-      <p className={styles.recommendationTitle}>{t(recommendation.title)}</p>
-      <p className={styles.recommendationWhy}>{t(reason)}</p>
-      {profile && <dl aria-label={t('Shape your research')}>
-        <div><dt>{t('Target customers')}</dt><dd>{profile.customer || t('Not decided yet')}</dd></div>
-        <div><dt>{t('Target region')}</dt><dd>{profile.targetRegion || t('Not decided yet')}</dd></div>
-        <div><dt>{t('Project budget (AUD)')}</dt><dd>{profile.budgetAud === undefined ? t('Not decided yet') : new Intl.NumberFormat(locale === 'en' ? 'en-AU' : 'zh-CN', { style: 'currency', currency: 'AUD' }).format(profile.budgetAud)}</dd></div>
-        {profile.researchFocus && <div><dt>{t('Research focus and constraints')}</dt><dd className={styles.researchFocus}>{profile.researchFocus}</dd></div>}
-      </dl>}
-      <div className={styles.actions}>
-        <a className="button" href={`#action-${recommendation.id}`}>{t('First experiment')} <ArrowDownOutlined aria-hidden="true" /></a>
-        <a className="button secondary" href="#evidence-preview">{t('View evidence')} <FolderOpenOutlined aria-hidden="true" /></a>
+  const t = (text: string) => translate(locale, text);
+  const decision = reportDecision(report, profile);
+  const experiment = report.actions.reduce((first, action) => action.priority < first.priority ? action : first);
+  const conflict = report.findings.find(item => item.status === 'contradicted');
+  const finding = conflict ?? report.findings.find(item => item.id === experiment.findingId);
+  const verdict = conflict
+    ? 'Resolve the conflicting signals before investing'
+    : 'Test on a small scale before investing';
+  const money = new Intl.NumberFormat(locale === 'en' ? 'en-AU' : 'zh-CN', {
+    style: 'currency', currency: 'AUD', minimumFractionDigits: 0,
+  });
+
+  return <section className={styles.recommendation} aria-labelledby="decision-summary">
+    <div className={styles.decisionLead}>
+      <div>
+        <h2 id="decision-summary" tabIndex={-1}>{t(verdict)}</h2>
+        <p className={styles.recommendationWhy}>{t(finding?.text ?? experiment.rationale)}</p>
+        <p className={styles.nextExperiment}>{t('First experiment')}: <strong>{t(experiment.title)}</strong></p>
+        <div className={`button-pair ${styles.actions}`}>
+          <AppButton appearance="primary" href={`#action-${experiment.id}`} icon={<ArrowDownOutlined aria-hidden="true" />} iconPlacement="end">{t('First experiment')}</AppButton>
+          <AppButton href="#report-evidence" icon={<FolderOpenOutlined aria-hidden="true" />} iconPlacement="end">{t('View evidence')}</AppButton>
+        </div>
       </div>
-    </section>
-    <section className={styles.evidence} aria-labelledby="evidence-preview">
-      <div className={styles.evidenceHeading}>
-        <h2 id="evidence-preview" tabIndex={-1}>{t('Evidence at a glance')}</h2>
-        <a href="#report-evidence">{t('All sources')} <ArrowRightOutlined aria-hidden="true" /></a>
+      <figure className={styles.readiness} aria-label={`${t('Validation readiness')} ${decision.score}/10`}>
+        <div aria-hidden="true"><Progress type="circle" size={88} percent={decision.score * 10} status="normal"
+          strokeColor="var(--ns-primary)" railColor="var(--ns-border)" format={() => `${decision.score}/10`} /></div>
+        <figcaption>{t('Validation readiness')}</figcaption>
+      </figure>
+    </div>
+    <details className={styles.scoreDetails}>
+      <summary>{t('How this score is calculated')}</summary>
+      <p>{t('Two points per check. This measures preparation for validation.')}</p>
+      <ul>{decision.checks.map(check => <li key={check.label}>
+        <strong>{check.met ? '2/2' : '0/2'}</strong> {t(check.label)}
+      </li>)}</ul>
+    </details>
+    <div className={styles.decisionFacts}>
+      <div className={styles.fact} role="region" aria-labelledby="report-customers">
+        <h3 id="report-customers">{t('Target customers')}</h3>
+        <div>
+          {decision.customers.length > 0 ? <ul className={styles.customerGroups}>
+            {decision.customers.map(group => <li key={group}>
+              <strong>{group}</strong>
+              <span className={styles.customerTags}><Tag>{t('Fit to test')}</Tag><Tag color="warning">{t('Willingness to pay unknown')}</Tag></span>
+            </li>)}
+          </ul> : <p>{t('No customer segment specified. Start by picking one group to interview.')}</p>}
+        </div>
       </div>
-      <div className={styles.evidenceRows}>
-        {observed ? <EvidencePreview kind="statistic" label={t(typeof observed.value === 'number' ? 'Published statistic' : 'Published context')} summary={
-          typeof observed.value === 'number' ? <>
-            <span className={styles.number}>{numbers.format(observed.value)}</span> {t(observed.unit ?? '')} · {observed.localArea?.location.name ?? observed.scope} · {sourceName}
-          </> : <>{t(observed.scope ?? '')} · {sourceName}</>
-        }>
-          <p>{observed.limitations.map(t).join(' ')}</p>
-          {observed.citation && <p><a href={observed.citation.url} rel="noreferrer">{observed.citation.name}</a> · {t('Source checked')} {observed.citation.checkedOn}</p>}
-          <a href={`#evidence-${observed.id}`}>{t('View source details')}</a>
-        </EvidencePreview> : <EvidencePreview kind="unknown" label={t('Published statistics unavailable')} summary={t('This report has no published statistic to display.')}>
-          <a href="#report-evidence">{t('View coverage and sources')}</a>
-        </EvidencePreview>}
-        {profile && <EvidencePreview kind="statement" label={t('Founder statement')} summary={
-          profile.customer ? (profile.customer === report.referenceProfile?.customer ? t(profile.customer) : profile.customer) : t('Not decided yet')
-        }>
-          <a href="#overview">{t('View saved business profile')}</a>
-        </EvidencePreview>}
-        {simulated && <EvidencePreview kind="simulation" label={t('Simulated result')} summary={t('This example uses simulated research data.')}>
-          <p>{simulated.limitations.map(t).join(' ')}</p>
-          <a href={`#evidence-${simulated.id}`}>{t('View source details')}</a>
-        </EvidencePreview>}
-        {!simulated && illustrative && <EvidencePreview kind="simulation" label={t('Illustrative search terms')} summary={t('Search volume remains unknown.')}>
-          <p>{t(String(illustrative.value))}</p>
-          <a href={`#evidence-${illustrative.id}`}>{t('View source details')}</a>
-        </EvidencePreview>}
-        {hypothesis && <EvidencePreview kind="hypothesis" label={t('Hypothesis to test')} summary={t(hypothesis.text)}>
-          <p>{t(hypothesis.validationMethod)}</p>
-          <a href={`#finding-${hypothesis.id}`}>{t('View finding details')}</a>
-        </EvidencePreview>}
-        {!hypothesis && finding && <EvidencePreview kind="unknown" label={t('Evidence gap')} summary={t(finding.text)}>
-          <p>{t(finding.validationMethod)}</p>
-          <a href={`#finding-${finding.id}`}>{t('View finding details')}</a>
-        </EvidencePreview>}
+      <div className={styles.fact}>
+        <h3>{t('Project budget (AUD)')}</h3>
+        <div>
+          <p>{decision.budget === undefined ? t('Budget and cost estimate unavailable') :
+            <><strong>{money.format(decision.budget)}</strong> <Tag>{t('Founder supplied')}</Tag></>}</p>
+          <div className={styles.budgetBar} aria-hidden="true">
+            <Progress percent={decision.budgetPercent} status="normal" showInfo={false}
+              strokeColor="var(--ns-primary)" railColor="var(--ns-border)" />
+          </div>
+          <div className={styles.budgetScale}>
+            <span>{money.format(decision.budgetMinimum)}</span><span>{t('Logarithmic scale')}</span>
+            <span>{money.format(decision.budgetMaximum)}+</span>
+          </div>
+        </div>
       </div>
-    </section>
-  </>;
+      <div className={styles.fact}>
+        <h3>{t('Target region')}</h3>
+        <p>{decision.targetRegion ?? (report.geography.state ? `${report.geography.state}, ${t('Australia')}` : t('Australia-wide'))}</p>
+      </div>
+    </div>
+  </section>;
 }

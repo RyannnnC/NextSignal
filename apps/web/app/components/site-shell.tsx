@@ -5,6 +5,8 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { MenuOutlined } from '@ant-design/icons';
+import { UiTheme } from './ui-theme';
+import { AppButton } from './app-button';
 import { SessionView } from '@nextsignal/contracts';
 import brandLogo from '../../../../assets/BigLogoWhite.png';
 import { api } from '../../lib/client-api';
@@ -65,17 +67,18 @@ export function SiteShell({children, realAuth = false, hostedPreview = false}: {
     try { localStorage.setItem('next-signal-language', value); } catch { /* In-memory switching remains available. */ }
   }
   return <Language.Provider value={{locale,t,realAuth,hostedPreview}}>
+    <UiTheme locale={locale}>
     <a className="skip" href="#main">{t('Skip to content')}</a>
     <header className={`${styles.header} ${focusedLayout ? styles.focused : ''}`}>
       <div className={`site-header ${styles.headerInner}`}>
       <Link className={styles.brandLink} href="/" aria-label="NextSignal">
         <Image className={styles.brandImage} src={brandLogo} alt="" sizes="160px" loading="eager" />
       </Link>
-      <button type="button" className={`secondary ${styles.menuToggle}`} aria-controls="site-navigation" aria-expanded={menu} onClick={() => setMenu(!menu)} onKeyDown={event => {
+      <AppButton className={styles.menuToggle} aria-controls="site-navigation" aria-expanded={menu} icon={<MenuOutlined aria-hidden="true" />} onClick={() => setMenu(!menu)} onKeyDown={event => {
         if (event.key === 'Escape') setMenu(false);
       }}>
-        <MenuOutlined aria-hidden="true" />{t('Menu')}
-      </button>
+        {t('Menu')}
+      </AppButton>
       <nav id="site-navigation" aria-label={t('Main navigation')} className={`${styles.nav} ${menu ? styles.open : ''}`} onKeyDown={event => {
         if (event.key === 'Escape') {
           setMenu(false);
@@ -95,7 +98,7 @@ export function SiteShell({children, realAuth = false, hostedPreview = false}: {
         {session ? <details key={pathname} className={styles.account}>
           <summary>{t('Account')}</summary>
           <div><Link href="/account">{t('Account overview')}</Link><Link href="/account/reports">{t('My reports')}</Link></div>
-        </details> : <Link className={styles.signIn} href="/auth/sign-in">{t('Sign In')}</Link>}
+        </details> : <AppButton className={styles.signIn} href="/auth/sign-in">{t('Sign In')}</AppButton>}
       </div>
       </div>
     </header>
@@ -113,5 +116,6 @@ export function SiteShell({children, realAuth = false, hostedPreview = false}: {
         </nav>
       </div>
     </footer>
+    </UiTheme>
   </Language.Provider>;
 }

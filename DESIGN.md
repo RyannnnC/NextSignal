@@ -23,9 +23,7 @@
 7. Marketing pages can be expressive; research/report pages optimize for legibility and trust.
 8. Prioritize responsive design, keyboard access, reduced motion and clear error states.
 
-## 2. Visual identity
-
-### 2.1 Palette — original NextSignal variant of MongoDB-inspired deep-teal / green
+## Colors
 
 Do not use MongoDB's exact flagship brand-green `#00ED64` or its signature wordmark/leaf imagery. NextSignal's identity is *forest / teal / mineral-green*, slightly less fluorescent and better suited to research documents.
 
@@ -66,7 +64,7 @@ Do not use MongoDB's exact flagship brand-green `#00ED64` or its signature wordm
 - Charts use a distinct multi-hue *data* palette; green alone must not encode positive/negative meaning.
 - No gradient across charts or text backgrounds. A restrained forest-to-teal gradient is allowed **only** for hero/CTA backgrounds.
 
-### 2.2 Typography
+## Typography
 
 **Primary:** `DM Sans` (Google Fonts, variable, regular 400 / medium 500 / semibold 600 / bold 700); geometric and warm, a licensed alternative to MongoDB's proprietary Euclid Circular A.  
 **Data/code:** `IBM Plex Mono` (numbers, API identifiers, chart labels where suitable). **Never use monospace for body paragraphs.**
@@ -89,7 +87,9 @@ Fallback: `DM Sans, Arial, Helvetica, sans-serif`. Fonts must be deployed in a l
 
 Paragraph max reading width: **70ch**. Use sentence case for labels/buttons; all caps only for short editorial eyebrows. Body text smaller than 14px is not permitted for important content.
 
-### 2.3 Shape, spacing and elevation
+## 2. Visual identity
+
+### Shape, spacing and elevation
 
 These geometry decisions are drawn from the **MongoDB reference** as requested.
 
@@ -111,7 +111,7 @@ These geometry decisions are drawn from the **MongoDB reference** as requested.
 - Default cards are **flat** with 1px border. Subtle hover shadow optional; no heavy shadows. Dialogs may have distinct elevation.
 - Do **not** randomly introduce 20px corner radii or use pill-shaped cards. MongoDB-like 12px cards should feel consistent.
 
-### 2.4 Motion
+### Motion
 
 - Feedback durations: 120–180ms; panel transitions 180–240ms; easing ease-out.
 - Animate state transitions only; never animate data values to imply research accuracy.
@@ -121,14 +121,16 @@ These geometry decisions are drawn from the **MongoDB reference** as requested.
 
 ### 3.1 Buttons
 
-- **Primary, light:** `#087F5B` background / white label, `radius.pill`, min height 44px, horizontal padding 20–24px.
+- Use the shared `AppButton` for page actions and button-style links. Use primary, secondary, text or danger to express priority. The shared component owns the pill shape, typography, padding and focus state.
+- Use the 44px default height. Use the 48px large size for prominent actions on desktop, with 44px on mobile. Use the shared equal-column layout for paired actions. Labels may wrap when space is limited.
+- **Primary, light:** `#087F5B` background / white label.
 - **Primary, dark:** `#53E3A6` background / `#092E2A` label, same geometry.
 - **Secondary:** transparent or white with 1px `surface.borderStrong`, readable label.
 - **Tertiary:** text link with visible hover and focus affordance.
 - One primary CTA per local decision area; disabled controls must explain why if needed.
 - Loading buttons preserve width, announce progress and prevent accidental double submission.
 
-**Homepage and private report actions.** Use a paired action row with one filled primary and one outlined secondary control. Use 48px height on desktop and at least 44px on mobile. The row may wrap with long translations. Use Ant Design line icons after the text label to indicate direction or destination. Give hover and pressed states distinct token colors and keep the keyboard focus ring visible on both dark and light surfaces. Directional icons may translate 2px over 160ms on hover.
+**Homepage and private report actions.** Use a paired action row with one filled primary and one outlined secondary control. Use Ant Design line icons after the text label to indicate direction or destination. Give hover and pressed states distinct token colors and keep the keyboard focus ring visible on both dark and light surfaces. Directional icons may translate 2px over 160ms on hover.
 
 ### 3.2 Input controls
 
@@ -227,10 +229,11 @@ The idea form, review, research progress, sign-in, and account history use dedic
 ### 4.4 Private reports `/projects/[projectId]/reports/[reportId]`
 
 - Report is private and access-controlled. `noindex` does not substitute authentication.
-- Put the report's saved project subject in the main heading and show preview scope, geography, report version, generation date and review state beside it. Preserve the full saved profile in the business overview.
+- Put the report's saved project subject in the main heading and show preview scope, report version, generation date and review state beside it.
 - Use a sticky desktop table of contents and a native mobile disclosure with the same four destinations: Summary, Business overview, Evidence and gaps, Validation plan. Indicate the current fragment and keep the anchor destination clear of the sticky header.
-- Lead with the first saved experiment and its supporting finding or rationale. Use an explicit template label for general fixture experiments. The primary action jumps to that experiment; the secondary action jumps to the evidence preview.
-- Follow with the evidence preview, saved business overview, detailed findings with readable evidence links, source records and the ranked validation plan. Keep metadata, limitations and contrary evidence accessible. Show a chart only when the report contains suitable observations and keep the accompanying table or text alternative.
+- Lead with a direct investment decision for the evidence available and its supporting finding. Display the validation readiness rubric separately from customer fit and willingness to pay. The primary action jumps to the first experiment and the secondary action jumps to evidence and gaps.
+- Show the customer groups, region and budget from the report's saved version. The budget bar uses an A$100 to A$200,000+ logarithmic scale alongside the original amount. When no amount or estimate is available, show that status explicitly.
+- Follow with the remaining saved business context, detailed findings, source records and the ranked validation plan. Keep evidence links, limitations and contrary evidence accessible. Show a chart only when the report contains suitable observations and keep the accompanying table or text alternative.
 - Locked sections must explain what a paid report contains before checkout; avoid deceptive blurred mock data.
 - Include *Report a problem / Request correction*.
 
@@ -264,7 +267,7 @@ The idea form, review, research progress, sign-in, and account history use dedic
 
 ## 6. Implementation tokens and enforcement
 
-Map tokens to CSS variables / Tailwind theme once, and reuse in components. Do **not** scatter hex literals throughout feature JSX.
+Reuse the NextSignal CSS variables for layout and brand surfaces. Map the palette and control sizes to Ant Design once in the application theme. Feature components use theme tokens and public component APIs. Keep the palette mappings together when updating the design.
 
 ```css
 :root {
@@ -290,15 +293,25 @@ Map tokens to CSS variables / Tailwind theme once, and reuse in components. Do *
 }
 ```
 
-**Component library:** the implementation can use a headless/accessibility-first library and theme it to these tokens. Any future user-supplied UI component library must obey these visual and accessibility contracts. Do not copy trademarked MongoDB graphics, typography assets or site copy.
+**Component library.** Ant Design is the default for UI controls and feedback across NextSignal. Use its components whenever they can replace repeated interface copy or custom interaction code. Keep labels, recovery steps, consent, proposed pricing, and evidence limitations explicit. Apply NextSignal tokens through the shared theme, and use CSS Modules for brand composition and layouts.
 
-- **Icons.** Use Ant Design Icons (`@ant-design/icons`) for new UI icons. Import the individual icons used by each feature. Hide decorative icons from assistive technology and provide accessible names for icon-only controls.
+| Need | Preferred pattern |
+|---|---|
+| Form controls and actions | `Input`, `Checkbox` and `Button` with visible labels, native form semantics and keyboard focus |
+| Pending work | Button loading for a submitted action, `Spin` for an indeterminate request, and `Skeleton` when showing a stable content layout before data arrives. Show measured progress only when the service supplies it. |
+| Feedback | Shared `UiAlert` for in-context information, success, warnings and errors. Include a recovery action when available. |
+| Status and navigation | `Tag` for compact labelled states, `Steps` for ordered stages, and `Empty` with a next action where relevant |
+| Pricing | `Card` with aligned content and availability tags. A restrained `BorderBeam` highlights the available free preview on hover or keyboard focus. Planned services keep a static border and explicit availability. |
+
+Use motion for immediate feedback or to draw attention to a single available action. Keep long-form reports stable, avoid recurring page-wide animation, and honour `prefers-reduced-motion`. Loading, focus and availability must remain clear when motion is disabled.
+
+- **Icons.** Use Ant Design Icons ([npm package @ant-design/icons](apps/web/package.json)) for new UI icons. Import the individual icons used by each feature. Hide decorative icons from assistive technology and provide accessible names for icon-only controls.
 - **Charts.** Use Recharts (`recharts`) for data visualisations. Apply NextSignal design tokens and provide readable values, units, source information and an accessible text or table alternative.
 
 **Mandatory UI PR checks**:
 - [ ] Correct semantic token, no arbitrary palette/radius values.
 - [ ] Cards use 12px (or documented large variants), inputs 8px, CTA pill.
-- [ ] Keyboard and focus states tested; contrast checked.
+- [ ] Keyboard, focus and reduced-motion states tested. Check contrast during state changes.
 - [ ] Mobile 375px and desktop 1440px screenshots reviewed.
 - [ ] Form loading, empty, partial-data, error and success states designed.
 - [ ] Every market claim displays available provenance and limits.
@@ -312,4 +325,4 @@ Map tokens to CSS variables / Tailwind theme once, and reuse in components. Do *
 - **NextSignal** is the confirmed product name. Australian trade mark clearance and release asset checks are pre-launch tasks.
 - Amend this file when visual decisions change; record major changes in `docs/adr/` and update `AGENTS.md` to require the root `DESIGN.md`.
 
-Validate idea context uses a visible optional group below the idea, with customer full width and region/budget paired on desktop and stacked on mobile. Startup budget is AUD and zero is valid. Confirmation permits editing or clearing all three fields. Reports show saved founder context alongside suggested experiments.
+The idea form groups customer, region and budget as three equally weighted optional fields. Give each field its own full-width row at every viewport. Pair each label with a focusable help icon and make the same help available to screen readers on the input. Blank customer leaves the audience open and blank region uses an Australia-wide scope, with the Sydney examples retaining their sample context. Blank budget leaves the amount unset and the report suggests how to estimate the cost of a pilot. Budget is in AUD and zero is valid. Confirmation permits editing or clearing all three fields. Reports display saved founder context alongside suggested experiments.

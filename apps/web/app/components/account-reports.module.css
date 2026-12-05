@@ -7,21 +7,12 @@
 .rowHeader { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: 12px 24px; }
 .rowHeader h2 { margin: 0 0 6px; line-height: 1.3; }
 .meta { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 0 0 4px; font-size: 14px; color: var(--ns-text-secondary); }
-.rowHeader .open { margin: 0; }
-.projectActions { display: flex; flex-wrap: wrap; align-items: center; gap: 0 20px; font-size: 14px; }
-.projectActions .delete {
-  width: auto;
-  margin: 0;
-  padding: 0;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-  color: var(--ns-danger);
-  text-align: start;
-  text-decoration: underline;
-  text-underline-offset: 3px;
+.accountActions {
+  --button-pair-width: 17rem;
+  margin-block-start: 16px;
 }
-.projectActions .delete:hover { background: var(--ns-danger-bg); }
+.projectActions { display: flex; flex-wrap: wrap; align-items: center; gap: 0 20px; font-size: 14px; }
+.fixtureActions { margin-block-start: 16px; }
 @media (max-width: 639px) {
   .rowHeader { grid-template-columns: minmax(0, 1fr); }
   .projectActions { row-gap: 0; }

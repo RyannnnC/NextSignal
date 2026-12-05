@@ -63,13 +63,12 @@ test('real local signup, email verification, session, owner isolation, research 
     await expect(history.getByRole('link', { name: 'Open current report' })).toHaveCount(1);
     await history.getByRole('link', { name: 'Open current report' }).click();
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Revised synthetic project title');
-    await expect(page.getByRole('region', { name: 'Business Overview' }).getByText('Revised synthetic report customer', { exact: true })).toBeVisible();
+    await expect(page.getByRole('region', { name: 'Target customers' }).getByText('Revised synthetic report customer', { exact: true })).toBeVisible();
     await page.goto(`/projects/${id}/reports/${report.id}`);
-    await expect(page.getByRole('heading', { name: report.title, exact: true })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(profile.content.summary);
     await page.reload();
-    await expect(page.getByRole('heading', { name: report.title, exact: true })).toBeVisible();
-    await expect(page.getByRole('region', { name: 'Business Overview' }).getByText(initialCustomer, { exact: true })).toBeVisible();
-    await expect(page.getByRole('region', { name: 'Evidence at a glance' }).getByText(initialCustomer, { exact: true })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(profile.content.summary);
+    await expect(page.getByRole('region', { name: 'Target customers' }).getByText(initialCustomer, { exact: true })).toBeVisible();
     await expect(page.getByText('Revised synthetic report customer', { exact: true })).toHaveCount(0);
     const other = await browser.newContext();
     const second = await other.newPage();

@@ -13,6 +13,18 @@ async function capture(page: Page, name: string, mask: Locator[] = []) {
     await page.evaluate(async () => { window.scrollTo(0, 0); await document.fonts.ready; });
     await expect(page.locator('.site-header')).toHaveCSS('width', variant.width + 'px');
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(variant.width);
+    for (const pair of await page.getByRole('main').locator('.button-pair').all()) {
+      const actions = pair.getByRole('link').or(pair.getByRole('button'));
+      await expect(actions).toHaveCount(2);
+      const first = await actions.nth(0).boundingBox();
+      const second = await actions.nth(1).boundingBox();
+      expect(first).not.toBeNull();
+      expect(second).not.toBeNull();
+      expect(second?.width).toBeCloseTo(first!.width);
+      expect(second?.height).toBeCloseTo(first!.height);
+      expect(second?.y).toBeCloseTo(first!.y);
+      expect(second!.height).toBeGreaterThanOrEqual(44);
+    }
     await page.screenshot({ path: 'artifacts/remediation/design/' + name + '-' + variant.width + '.png', animations: 'disabled', fullPage: true, mask });
     if (name === 'private-report') {
       const height = variant.width === 1440 ? 900 : 844;
@@ -57,6 +69,15 @@ test('real local account and report layouts @design', async ({ page }) => {
   const nav = await page.getByRole('navigation', { name: 'Main navigation' }).boundingBox();
   expect(nav!.x + nav!.width / 2).toBeCloseTo(960, 0);
   await expect(page.getByRole('link', { name: 'See example report', exact: true })).toHaveAttribute('href', '/example-report');
+  const pricing = page.getByRole('region', { name: 'Pricing & Services' });
+  const beam = pricing.locator('.ant-border-beam');
+  await expect(beam).toHaveCount(1);
+  await expect(beam).toHaveCSS('visibility', 'hidden');
+  await pricing.getByRole('link', { name: 'Try the free preview' }).focus();
+  await expect(beam).toHaveCSS('visibility', 'visible');
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await expect(beam).toHaveCSS('visibility', 'hidden');
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
   await capture(page, 'home');
   await page.goto('/example-report');
   await capture(page, 'example-report');
@@ -67,6 +88,14 @@ test('real local account and report layouts @design', async ({ page }) => {
   expect(await page.getByRole('heading', { name: 'Validate My Idea', exact: true }).evaluate(heading =>
     heading.getBoundingClientRect().height <= parseFloat(getComputedStyle(heading).lineHeight) + 1
   )).toBe(true);
+  const regionHelp = page.getByRole('button', { name: 'Help with target region', exact: true });
+  await page.getByRole('textbox', { name: 'Target customers', exact: true }).focus();
+  await page.keyboard.press('Tab');
+  await expect(regionHelp).toBeFocused();
+  await expect(page.getByRole('tooltip')).toContainText('Australia-wide scope');
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('tooltip')).toBeHidden();
+  await expect(page.getByRole('textbox', { name: 'Target region', exact: true })).toHaveAccessibleDescription(/Australia-wide scope/);
   await capture(page, 'validate');
 
   for (const [route, title] of [
@@ -87,6 +116,7 @@ test('real local account and report layouts @design', async ({ page }) => {
 
   await page.goto('/validate');
   await page.getByRole('button', { name: 'Load example' }).click();
+  await page.getByRole('spinbutton', { name: 'Project budget (AUD)' }).fill('1000');
   await page.getByRole('checkbox', { name: /I understand/ }).check();
   const creation = page.waitForResponse(response => response.url().endsWith('/api/projects') && response.request().method() === 'POST');
   await page.getByRole('button', { name: 'Create project and review idea' }).click();
@@ -105,7 +135,11 @@ test('real local account and report layouts @design', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 960 });
     await current.click();
     await expect(page.getByRole('heading', { name: 'Business Overview' })).toBeVisible();
-    await expect(page.getByRole('heading', { name: 'Evidence at a glance' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Test on a small scale before investing' })).toBeVisible();
+    await expect(page.getByRole('figure', { name: /Validation readiness \d+\/10/ })).toBeVisible();
+    await expect(page.getByRole('region', { name: 'Target customers' })).toContainText('Willingness to pay unknown');
+    await expect(page.getByText('$1,000', { exact: true })).toBeVisible();
+    await expect(page.getByText('Founder supplied', { exact: true })).toBeVisible();
     const firstExperiment = page.getByRole('link', { name: 'First experiment', exact: true });
     const experimentTarget = await firstExperiment.getAttribute('href');
     expect(experimentTarget).toMatch(/^#action-/);
@@ -114,14 +148,12 @@ test('real local account and report layouts @design', async ({ page }) => {
     await expect(page.locator(experimentTarget!)).toBeFocused();
     await expect(page.getByRole('navigation', { name: 'Report navigation' }).getByRole('link', { name: 'Validation plan' }))
       .toHaveAttribute('aria-current', 'location');
-    const evidence = page.getByRole('heading', { name: 'Evidence at a glance' });
-    const founderStatement = page.getByRole('region', { name: 'Evidence at a glance' }).locator('summary').filter({ hasText: 'Founder statement' });
-    await founderStatement.focus();
+    const limitations = page.locator('summary').filter({ hasText: 'Report limitations' });
+    await limitations.focus();
     await page.keyboard.press('Enter');
-    await expect(page.getByRole('link', { name: 'View saved business profile' })).toBeVisible();
+    await expect(page.locator('.limitations')).toBeVisible();
     await page.keyboard.press('Enter');
-    await expect(page.getByRole('link', { name: 'View saved business profile' })).toBeHidden();
-    await expect(evidence).toBeVisible();
+    await expect(page.locator('.limitations')).toBeHidden();
     await page.goBack();
     await expect(page.getByRole('navigation', { name: 'Report navigation' }).getByRole('link', { name: 'Summary' }))
       .toHaveAttribute('aria-current', 'location');

@@ -4,7 +4,7 @@ import { FixtureProvider, LOCAL_ACCOUNTS, openFixtureDatabase, type FixtureDatab
 import { Projects } from '@nextsignal/application/projects';
 import { ResearchRunner } from '@nextsignal/application/runner';
 import { LOCAL_OPPORTUNITY_EXAMPLE, SydneyAreaId } from '@nextsignal/contracts';
-import { currentReportPath, presentReport, reportPath, reportReturnPath } from '../apps/web/lib/report-presentation';
+import { currentReportPath, presentReport, reportDecision, reportPath, reportReturnPath } from '../apps/web/lib/report-presentation';
 import { authReturn } from '../apps/web/lib/auth-return';
 import { createInput, prepared } from './helpers';
 
@@ -20,6 +20,13 @@ it('binds an immutable report overview to its saved profile, preserves missing e
   const view = await projects.get(actor,id), original = JSON.stringify(view);
   expect(presentReport(view,id,report.id)?.profile?.customer).toBe('Australian solo founders');
   expect(presentReport(view,id,report.id)?.report.evidence[0]?.value).toBeNull();
+  const savedProfile = presentReport(view,id,report.id)!.profile!;
+  expect(reportDecision(report, savedProfile)).toMatchObject({ customers: ['Australian solo founders'], budget: undefined, budgetPercent: 0 });
+  const supplied = { ...savedProfile, customer: 'Students；Small businesses；Students', targetRegion: 'Sydney', budgetAud: 1_000 };
+  expect(reportDecision(report, supplied)).toMatchObject({ customers: ['Students', 'Small businesses'], targetRegion: 'Sydney', budget: 1_000, score: 6 });
+  expect(reportDecision(report, supplied).budgetPercent).toBeCloseTo(30.294);
+  expect(reportDecision(report, { ...supplied, budgetAud: 0 })).toMatchObject({ budget: 0, budgetPercent: 0 });
+  expect(reportDecision(report, { ...supplied, budgetAud: 400_000 })).toMatchObject({ budget: 400_000, budgetPercent: 100 });
   expect(presentReport(view,id,randomUUID())).toBeNull();
   expect(presentReport(view,randomUUID(),report.id)).toBeNull();
   expect(presentReport({...view,profiles:[]},id,report.id)?.profile).toBeNull();

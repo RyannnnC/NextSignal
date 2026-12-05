@@ -50,7 +50,7 @@ Do not prematurely implement: continuous GEO monitoring, guaranteed search ranki
 Sensitive unpublished founder ideas and customer reports must be private by default, deletion supported, no undisclosed training or reuse, provider disclosures accurate. Comply with relevant Australia Consumer Law / ACCC advertising obligations, Spam Act / ACMA marketing rules, applicable Privacy Act / OAIC rules, ABN and GST obligations when relevant, and third-party API commercial licensing. Lawyer review prior to paid public launch. A general disclaimer is distinct from a Privacy Policy and cannot cancel statutory consumer guarantees. Human-reviewed label only on genuinely reviewed outputs.
 
 ## Visual design
-Root DESIGN.md and PNG assets were supplied on 2026-10-27. The supplied assets use NextSignal, the confirmed product name. The existing component-library handoff remains pending. Preserve supplied assets and do not select or purchase a new UI system. See ADR 0003 for the functional M1 UI scope.
+Root DESIGN.md and PNG assets were supplied on 2026-10-27. The supplied assets use NextSignal, the confirmed product name. Ant Design is the owner-approved component library, themed with NextSignal tokens. See [ADR 0009](adr/0009-ant-design-ui.md) for the library decision and ADR 0003 for the original functional M1 scope.
 
 The owner approved English and Simplified Chinese UI switching, with self-hosted fonts and OFL notices. The dated native verification and fixture cutover are recorded separately. [Native PostgreSQL history](operations/2026-10-28-NATIVE-VERIFICATION.md) · [Fixture cutover history](operations/2026-10-28-LOCAL-CUTOVER.md)
 

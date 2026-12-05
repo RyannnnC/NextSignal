@@ -100,7 +100,7 @@ test('private report deep links preserve authorization, login return, historical
     await expect(page.getByRole('heading', { name: 'Updated project list title' })).toBeVisible();
     expect((await page.getByRole('region', { name: 'My reports' }).boundingBox())?.width).toBeGreaterThan(700);
     await page.goto(url); await page.reload();
-    await expect(page.getByRole('region', { name: 'Business Overview' }).getByText('Original private fixture customer',{exact:true})).toBeVisible();
+    await expect(page.getByRole('region', { name: 'Target customers' }).getByText('Original private fixture customer',{exact:true})).toBeVisible();
     expect(await page.getByText('New private fixture customer',{exact:true}).count()).toBe(0);
     expect((await page.request.get(url)).headers()['cache-control']).toContain('no-store');
     // End the first owner's session before testing an anonymous viewer and a new login.
@@ -115,7 +115,7 @@ test('private report deep links preserve authorization, login return, historical
     await anonPage.getByRole('link',{name:'Sign in locally',exact:true}).click();
     await anonPage.getByRole('button',{name:'Sign in locally',exact:true}).click();
     await expect(anonPage).toHaveURL(`http://127.0.0.1:3001${url}`);
-    await expect(anonPage.getByRole('region', { name: 'Evidence at a glance' }).getByText('Original private fixture customer',{exact:true})).toBeVisible();
+    await expect(anonPage.getByRole('region', { name: 'Target customers' }).getByText('Original private fixture customer',{exact:true})).toBeVisible();
     ownerRequest=anon.request;
     const bob=await browser.newContext();contexts.push(bob);
     const bobPage=await bob.newPage();await bobPage.goto('http://127.0.0.1:3001/auth/sign-in?next=%2Fvalidate');

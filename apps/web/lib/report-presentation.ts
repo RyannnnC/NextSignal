@@ -1,4 +1,35 @@
-import { Id, ProjectView } from '@nextsignal/contracts';
+import { Id, ProjectView, type Profile, type Report } from '@nextsignal/contracts';
+
+const budgetMinimum = 100;
+const budgetMaximum = 200_000;
+
+/** 从该报告版本提取准备度和创始人预算。 */
+export function reportDecision(report: Report, saved: Profile | null) {
+  const profile = saved ?? report.referenceProfile;
+  const customer = profile?.customer.trim();
+  const customers = customer && !customer.startsWith('Unknown —')
+    ? [...new Set(customer.split(/[\n;；、]+/).map(group => group.trim()).filter(Boolean))]
+    : [];
+  const targetRegion = profile?.targetRegion?.trim();
+  const budget = profile?.budgetAud ?? report.localOpportunity?.input.budgetAud;
+  const hasVerifiedEvidence = (metric: 'market_context' | 'customer_validation') => report.evidence.some(item =>
+    item.metric === metric && !item.synthetic && !item.stale && item.classification === 'VERIFIED_SOURCE'
+  );
+  const checks = [
+    { label: 'Target customer specified', met: customers.length > 0 },
+    { label: 'Target region specified', met: Boolean(targetRegion) },
+    { label: 'Founder budget supplied', met: budget !== undefined },
+    { label: 'Verified market context', met: hasVerifiedEvidence('market_context') },
+    { label: 'Verified customer research', met: hasVerifiedEvidence('customer_validation') },
+  ];
+  return {
+    customers, targetRegion, budget, checks,
+    score: checks.filter(check => check.met).length * 2,
+    budgetMinimum, budgetMaximum,
+    budgetPercent: budget === undefined ? 0
+      : 100 * Math.log(Math.min(budgetMaximum, Math.max(budgetMinimum, budget)) / budgetMinimum) / Math.log(budgetMaximum / budgetMinimum),
+  };
+}
 
 /** 构造项目内指定报告的规范路径。 */
 export function reportPath(projectId: string, reportId: string): string {

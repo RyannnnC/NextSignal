@@ -50,7 +50,7 @@ test('idea → correction → private fixture report → new version → deletio
     await firstReportLink.click();
     // CI starts a fresh Next.js dev server and compiles this dynamic route on first navigation.
     await expect(page).toHaveURL(new URL(firstReportPath!, 'http://127.0.0.1:3001').href, { timeout: 20_000 });
-    await expect(page.getByRole('heading', { name: 'Local fixture snapshot — not market research', exact: true })).toBeVisible({ timeout: 10_000 });
+    await expect(page.getByRole('heading', { name: 'Test on a small scale before investing', exact: true })).toBeVisible({ timeout: 10_000 });
     await expect(page.getByText('Recruit on weekends and cap spending at A$0.', { exact: true })).toBeVisible();
     await expect(page.getByText(/Use the saved research focus to choose one extra check/)).toBeVisible();
     await page.screenshot({ path: '.local/validate-report-context.png', fullPage: true });
@@ -78,7 +78,7 @@ test('idea → correction → private fixture report → new version → deletio
       await current.route(`**/api/projects/${id}`, route => route.fulfill({ json: published ? after : queued }));
       await current.goto(`/projects/${id}/reports/current`);
       await expect(current.getByRole('status')).toContainText('The last available version is shown below.');
-      const overview = current.getByRole('region', { name: 'Business Overview' });
+      const overview = current.getByRole('region', { name: 'Target customers' });
       await expect(overview.getByText('Australian independent software founders', { exact: true })).toBeVisible();
       published = true;
       await expect(overview.getByText('Australian early-stage founders with a corrected profile', { exact: true })).toBeVisible();
@@ -87,7 +87,7 @@ test('idea → correction → private fixture report → new version → deletio
       await current.close();
     }
     await page.goto(firstReportPath!);
-    await expect(page.getByRole('region', { name: 'Business Overview' }).getByText('Australian independent software founders', { exact: true })).toBeVisible();
+    await expect(page.getByRole('region', { name: 'Target customers' }).getByText('Australian independent software founders', { exact: true })).toBeVisible();
     await page.setViewportSize({ width: 1440, height: 1000 });
     await page.setViewportSize({ width: 375, height: 812 });
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
@@ -177,11 +177,12 @@ test('local opportunity brief saves three locations and survives refresh with ow
     await expect(page.getByLabel('Intended customer — founder statement')).toHaveValue('Students and young professionals');
     await page.getByRole('button', { name: 'Generate preview report' }).click();
     await page.getByRole('link', { name: 'Open current report', exact: true }).click();
-    await expect(page.getByRole('heading', { name: 'Local Opportunity Brief' })).toBeVisible();
+    await expect(page.getByText('Local Opportunity Brief', { exact: true })).toBeVisible();
     const url = page.url();
     const before = await (await page.request.get(`/api/projects/${id}`)).json();
     await page.reload();
     for (const name of ['Haymarket', 'Burwood (NSW)', 'Chatswood']) await expect(page.getByRole('heading', { name, exact: true })).toBeVisible();
+    await page.locator('summary').filter({ hasText: 'Report limitations' }).click();
     await expect(page.getByText('Demand, competitor coverage, setup costs and willingness to pay remain unverified.', { exact: true })).toBeVisible();
     await expect(page.getByText('Candidate locations are illustrative. No profit forecast or area ranking was produced.', { exact: true })).toBeVisible();
     const chart = page.locator('figure').filter({ hasText: 'Census population by locality' });
@@ -198,7 +199,7 @@ test('local opportunity brief saves three locations and survives refresh with ow
       await expect(page.getByRole('link', { name: /ABS Data API/ }).first()).toHaveAttribute('href', /^https:\/\/data\.api\.abs\.gov\.au\/rest\/data\//);
     }
     await expect(page.getByText('NOT_AVAILABLE', { exact: true })).toHaveCount(6);
-    await expect(page.getByText(/A\$1,200/)).toBeVisible();
+    await expect(page.getByText('$1,200', { exact: true })).toBeVisible();
     await page.setViewportSize({ width: 375, height: 812 });
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     await page.evaluate(() => window.scrollTo(0, 700));

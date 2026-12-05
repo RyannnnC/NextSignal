@@ -1,4 +1,5 @@
 import type { Locale } from '../lib/i18n';
+import { AppButton } from './components/app-button';
 
 /** Original inline flag geometry, never a remote flag/tracking request. */
 /** 根据语言选项渲染装饰性旗帜图标。 */
@@ -13,8 +14,8 @@ export function LanguageSwitch({ locale, onChange }: { locale: Locale; onChange:
   const english = locale === 'en';
   const label = english ? 'Switch to Simplified Chinese' : '切换到英语（澳大利亚）';
   return <div className="language-switch">
-    <button type="button" aria-label={label} title={label} onClick={() => onChange(english ? 'zh-CN' : 'en')}>
+    <AppButton appearance="icon" aria-label={label} title={label} onClick={() => onChange(english ? 'zh-CN' : 'en')}>
       <Flag country={english ? 'AU' : 'CN'} />
-    </button>
+    </AppButton>
   </div>;
 }

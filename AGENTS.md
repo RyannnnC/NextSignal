@@ -32,7 +32,7 @@ Before proposing or changing code, read [Engineering Rules](docs/ENGINEERING_RUL
 - Get explicit owner approval for paid purchases, launching public services, publishing client data or changing production infrastructure.
 - Before implementation, report scope, intended files, applicable security and licensing constraints, and acceptance tests. Implement one small vertical slice at a time. Use provider adapters and feature flags.
 - After implementation, report actual file changes, checks run and results, unresolved issues and approvals still needed. Identify unavailable required tools and incomplete checks.
-- Apply the approved design tokens, bilingual support, semantic controls, Ant Design Icons and Recharts. Obtain owner approval before adopting a full UI framework.
+- Apply the approved design tokens, bilingual support and semantic controls. Use Ant Design for shared UI and feedback, Ant Design Icons for icons, and Recharts for charts. Obtain owner approval before adopting another UI framework.
 
 ## Project skills
 

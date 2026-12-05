@@ -1,13 +1,15 @@
 'use client';
 
+import { AppButton } from './app-button';
 import { useEffect, useState, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
-import Link from 'next/link';
+import { Empty, Tag } from 'antd';
 import { z } from 'zod';
 import { ProjectView, SessionView } from '@nextsignal/contracts';
 import { api, ClientApiError, requestAuth } from '../../lib/client-api';
 import { activeRunStatuses, currentReportPath } from '../../lib/report-presentation';
 import { useLanguage } from './site-shell';
+import { LoadingState, UiAlert } from './ui-feedback';
 import styles from './account-reports.module.css';
 
 const IdList = z.object({ ids: z.array(z.uuid()) });
@@ -31,11 +33,11 @@ export function FixtureSignIn({ returnTo }: { returnTo: string }) {
   return <div className="flow-layout">
     <div><h1>{t('Local fixture sign in')}</h1><p>{t('These test identities have no password. This mode must stay on your own computer.')}</p></div>
     <section className="flow-form" aria-label={t('Local fixture sign in')}>
-      {error && <p role="alert">{t('Could not sign in. Try again.')}</p>}
+      {error && <UiAlert type="error" title={t('Could not sign in. Try again.')} />}
       <form onSubmit={signIn}>
         <label htmlFor="account">{t('Fixture account')}</label>
         <select id="account" name="account"><option value="alice">Alice</option><option value="bob">Bob</option></select>
-        <button disabled={busy}>{t('Sign in locally')}</button>
+        <div className={styles.fixtureActions}><AppButton htmlType="submit" appearance="primary" loading={busy} disabled={busy}>{t('Sign in locally')}</AppButton></div>
       </form>
     </section>
   </div>;
@@ -78,15 +80,15 @@ export function AccountPage({ history }: { history: boolean }) {
   return <div className={history ? styles.layout : 'flow-layout'}>
     <div><h1>{t(history ? 'My reports' : 'Account')}</h1><p>{t(history ? 'Reopen a private report or continue a saved project.' : realAuth ? 'Manage your account and private reports.' : 'Manage your local preview session.')}</p></div>
     <div className="flow-content">
-    {loading && <p role="status">{t('Loading project…')}</p>}
-    {error && <p role="alert">{t('Request failed')}</p>}
-    {notice && <p role="status">{t(notice)}</p>}
-    {!loading && !session && !error && <Link className="button" href={history ? '/auth/sign-in?next=%2Faccount%2Freports' : '/auth/sign-in'}>{t(realAuth ? 'Sign In' : 'Sign in locally')}</Link>}
+    {loading && <LoadingState label={t('Loading project…')} />}
+    {error && <UiAlert type="error" title={t('Request failed')} />}
+    {notice && <UiAlert type="success" title={t(notice)} />}
+    {!loading && !session && !error && <AppButton appearance="primary" href={history ? '/auth/sign-in?next=%2Faccount%2Freports' : '/auth/sign-in'}>{t(realAuth ? 'Sign In' : 'Sign in locally')}</AppButton>}
     {session && !history && <section className="flow-form">
       <p>{t(session.email ? 'Email' : 'Fixture account')}: <strong>{session.account}</strong></p>
-      {session.email && <p>{t(session.verified ? 'Email verified' : 'Verification required')}</p>}
-      <div className="button-row"><Link className="button" href="/account/reports">{t('My reports')}</Link>
-        <button className="secondary" disabled={signingOut} onClick={async () => {
+      {session.email && <Tag color={session.verified ? 'success' : 'warning'}>{t(session.verified ? 'Email verified' : 'Verification required')}</Tag>}
+      <div className={`button-pair ${styles.accountActions}`}><AppButton appearance="primary" href="/account/reports">{t('My reports')}</AppButton>
+        <AppButton loading={signingOut} disabled={signingOut} onClick={async () => {
           setSigningOut(true);
           setError(false);
           try {
@@ -96,11 +98,13 @@ export function AccountPage({ history }: { history: boolean }) {
             router.replace('/auth/sign-in'); router.refresh();
           }
           catch { setError(true); setSigningOut(false); }
-        }}>{t(signingOut ? 'Signing out…' : 'Sign out')}</button>
+        }}>{t(signingOut ? 'Signing out…' : 'Sign out')}</AppButton>
       </div>
     </section>}
     {session && history && !loading && <section className={styles.list} aria-label={t('My reports')}>
-      {ids.length === 0 && <><p>{t('No projects yet.')}</p><Link className="button" href="/validate">{t('Validate My Idea')}</Link></>}
+      {ids.length === 0 && <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={t('No projects yet.')}>
+        <AppButton appearance="primary" href="/validate">{t('Validate My Idea')}</AppButton>
+      </Empty>}
       {projects.map(project => {
         const latest = project.reports.at(-1);
         const profile = project.profiles.at(-1)?.content;
@@ -114,16 +118,16 @@ export function AccountPage({ history }: { history: boolean }) {
                 <span>{profile?.targetRegion || profile?.geography.state || t('Australia')}</span>
                 {latest && <time dateTime={latest.createdAt}>{t('Report saved')} · {new Intl.DateTimeFormat(locale === 'en' ? 'en-AU' : locale, { dateStyle: 'medium' }).format(new Date(latest.createdAt))}</time>}
               </p>
-              {updating && <span className="chip neutral">{t(latest ? 'Report update in progress' : 'Generating your report')}</span>}
+              {updating && <Tag color="processing">{t(latest ? 'Report update in progress' : 'Generating your report')}</Tag>}
               {!latest && !updating && <p className={styles.meta}>{t('No report yet')}</p>}
             </div>
-            <Link className={`button ${styles.open}`} href={latest ? currentReportPath(project.id) : `/validate/${project.id}/review`}>
+            <AppButton appearance="primary" href={latest ? currentReportPath(project.id) : `/validate/${project.id}/review`}>
               {t(latest ? 'Open current report' : 'Open project')}
-            </Link>
+            </AppButton>
           </div>
           <div className={styles.projectActions}>
-            {latest && <Link className="text-action" href={`/validate/${project.id}/review`}>{t('Open project')}</Link>}
-            <button className={styles.delete} onClick={async () => {
+            {latest && <AppButton appearance="text" href={`/validate/${project.id}/review`}>{t('Open project')}</AppButton>}
+            <AppButton appearance="danger" onClick={async () => {
             if (!window.confirm(t('Delete this project and all its reports?'))) return;
             try {
               await api(`projects/${project.id}`, 'DELETE');
@@ -132,13 +136,13 @@ export function AccountPage({ history }: { history: boolean }) {
               setIds(keys => keys.filter(id => id !== project.id));
               if (projects.length === 1 && page > 0) setPage(page - 1);
             } catch { setError(true); }
-            }}>{t('Delete project and reports')}</button>
+            }}>{t('Delete project and reports')}</AppButton>
           </div>
         </article>;
       })}
       {ids.length > pageSize && <div className="button-row">
-        <button className="secondary" disabled={page === 0} onClick={() => setPage(page - 1)}>{t('Previous page')}</button>
-        <button className="secondary" disabled={(page + 1) * pageSize >= ids.length} onClick={() => setPage(page + 1)}>{t('Next page')}</button>
+        <AppButton disabled={page === 0} onClick={() => setPage(page - 1)}>{t('Previous page')}</AppButton>
+        <AppButton disabled={(page + 1) * pageSize >= ids.length} onClick={() => setPage(page + 1)}>{t('Next page')}</AppButton>
       </div>}
     </section>}
     </div>
